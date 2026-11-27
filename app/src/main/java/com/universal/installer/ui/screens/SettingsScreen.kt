@@ -1,6 +1,5 @@
 package com.universal.installer.ui.screens
 
-import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
@@ -25,119 +24,127 @@ import com.universal.installer.ui.MainViewModel
 @Composable
 fun SettingsScreen(
     viewModel: MainViewModel,
+    onRequestInstallPermission: () -> Unit,
+    onRequestStoragePermission: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
     val hasInstallPermission by viewModel.hasInstallPermission.collectAsState()
     val hasStoragePermission by viewModel.hasStoragePermission.collectAsState()
 
+    // Auto-request permissions on first display
+    LaunchedEffect(hasInstallPermission, hasStoragePermission) {
+        if (!hasInstallPermission) onRequestInstallPermission()
+    }
+
     Column(
-        modifier = modifier
-            .fillMaxSize()
-            .padding(16.dp)
-            .verticalScroll(rememberScrollState())
+        modifier = modifier.fillMaxSize().padding(16.dp).verticalScroll(rememberScrollState())
     ) {
-        Text(
-            text = "Cài đặt & Quyền hạn",
-            style = MaterialTheme.typography.titleLarge,
-            fontWeight = FontWeight.Bold
-        )
-        Text(
-            text = "Cấu hình quyền để cài đặt ứng dụng mượt mà nhất",
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
+        Text("Cài đặt & Quyền hạn", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+        Text("Cấp đủ quyền để cài đặt ứng dụng mượt mà", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
 
         Spacer(modifier = Modifier.height(20.dp))
 
-        Text(
-            text = "Quyền hệ thống",
-            style = MaterialTheme.typography.titleSmall,
-            fontWeight = FontWeight.Bold,
-            color = MaterialTheme.colorScheme.primary
-        )
-
+        Text("QUYỀN HỆ THỐNG", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
         Spacer(modifier = Modifier.height(8.dp))
 
         PermissionCard(
             title = "Cài đặt ứng dụng không rõ nguồn",
-            subtitle = if (hasInstallPermission) "Đã cấp quyền" else "Cần cấp quyền để cài đặt APK/XAPK",
+            subtitle = if (hasInstallPermission) "Đã cấp quyền ✓" else "⚠️ Bắt buộc – chạm để cấp",
             isGranted = hasInstallPermission,
             icon = Icons.Default.Security,
-            onClick = {
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                    val intent = Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES).apply {
-                        data = Uri.parse("package:${context.packageName}")
-                    }
-                    context.startActivity(intent)
-                }
-            }
+            onClick = { if (!hasInstallPermission) onRequestInstallPermission() }
         )
 
         Spacer(modifier = Modifier.height(8.dp))
 
         PermissionCard(
             title = "Quản lý tất cả tệp & OBB",
-            subtitle = if (hasStoragePermission) "Đã cấp quyền" else "Cần để quét gói và sao chép dữ liệu OBB",
+            subtitle = if (hasStoragePermission) "Đã cấp quyền ✓" else "Cần để quét gói & sao chép OBB – chạm để cấp",
             isGranted = hasStoragePermission,
             icon = Icons.Default.SdStorage,
-            onClick = {
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                    val intent = Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION).apply {
-                        data = Uri.parse("package:${context.packageName}")
-                    }
-                    context.startActivity(intent)
-                } else {
-                    val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
-                        data = Uri.parse("package:${context.packageName}")
-                    }
-                    context.startActivity(intent)
-                }
-            }
+            onClick = { if (!hasStoragePermission) onRequestStoragePermission() }
         )
 
         Spacer(modifier = Modifier.height(24.dp))
 
-        Text(
-            text = "Thông tin ứng dụng",
-            style = MaterialTheme.typography.titleSmall,
-            fontWeight = FontWeight.Bold,
-            color = MaterialTheme.colorScheme.primary
-        )
-
+        // MIUI Fix Guide
+        Text("HƯỚNG DẪN MIUI / HyperOS", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
         Spacer(modifier = Modifier.height(8.dp))
 
         Card(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(16.dp),
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.tertiaryContainer)
         ) {
             Column(modifier = Modifier.padding(16.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Default.Info, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                    Spacer(modifier = Modifier.width(12.dp))
-                    Column {
-                        Text(text = "Universal Installer", fontWeight = FontWeight.Bold)
-                        Text(text = "Phiên bản 1.0.0 (Build 1)", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
+                    Icon(Icons.Default.PhoneAndroid, contentDescription = null, tint = MaterialTheme.colorScheme.onTertiaryContainer, modifier = Modifier.size(24.dp))
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text("Trình quản lý tệp MIUI tự bỏ qua lựa chọn ứng dụng và dùng trình cài đặt riêng.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onTertiaryContainer)
+                }
+                Spacer(modifier = Modifier.height(12.dp))
+                Text("Cách đặt Installer APK ProMax làm mặc định trên MIUI/HyperOS:", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onTertiaryContainer, fontWeight = FontWeight.Bold)
+                Spacer(modifier = Modifier.height(8.dp))
+                listOf(
+                    "1️⃣ Dùng trình quản lý tệp khác (MiXplorer / ZArchiver / Files by Google).",
+                    "2️⃣ Giữ lâu tệp .apk → chọn \"Mở bằng...\" → chọn Installer APK ProMax → Luôn luôn.",
+                    "3️⃣ Hoặc: Cài đặt Hệ thống → Ứng dụng → Ứng dụng mặc định → Trình cài đặt → chọn ứng dụng này."
+                ).forEach {
+                    Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onTertiaryContainer, modifier = Modifier.padding(vertical = 2.dp))
                 }
 
-                Divider(modifier = Modifier.padding(vertical = 12.dp))
-
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable {
-                            val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/maptyphu/universal-installer"))
+                Spacer(modifier = Modifier.height(12.dp))
+                OutlinedButton(
+                    onClick = {
+                        try {
+                            val intent = Intent(Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS)
                             context.startActivity(intent)
-                        },
+                        } catch (e: Exception) {
+                            val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
+                                data = Uri.parse("package:${context.packageName}")
+                            }
+                            context.startActivity(intent)
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(10.dp),
+                    colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.onTertiaryContainer)
+                ) {
+                    Icon(Icons.Default.OpenInNew, contentDescription = null)
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text("Mở Cài đặt ứng dụng mặc định")
+                }
+            }
+        }
+
+        Spacer(modifier = Modifier.height(24.dp))
+        Text("THÔNG TIN ỨNG DỤNG", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+        Spacer(modifier = Modifier.height(8.dp))
+
+        Card(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+            Column(modifier = Modifier.padding(16.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Default.Android, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(32.dp))
+                    Spacer(modifier = Modifier.width(12.dp))
+                    Column {
+                        Text(text = "Installer APK ProMax", fontWeight = FontWeight.Bold)
+                        Text(text = "Phiên bản 1.2 (Build 12)", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+                Divider(modifier = Modifier.padding(vertical = 12.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth().clickable {
+                        val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/maptyphu/installer-apk-promax"))
+                        context.startActivity(intent)
+                    },
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Icon(Icons.Default.Code, contentDescription = null, tint = MaterialTheme.colorScheme.secondary)
                     Spacer(modifier = Modifier.width(12.dp))
                     Column(modifier = Modifier.weight(1f)) {
                         Text(text = "Mã nguồn GitHub", fontWeight = FontWeight.SemiBold)
-                        Text(text = "github.com/maptyphu/universal-installer", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
+                        Text(text = "github.com/maptyphu/installer-apk-promax", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
                     }
                     Icon(Icons.Default.OpenInNew, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
@@ -147,64 +154,24 @@ fun SettingsScreen(
 }
 
 @Composable
-fun PermissionCard(
-    title: String,
-    subtitle: String,
-    isGranted: Boolean,
-    icon: ImageVector,
-    onClick: () -> Unit
-) {
+fun PermissionCard(title: String, subtitle: String, isGranted: Boolean, icon: ImageVector, onClick: () -> Unit) {
     Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable { onClick() },
+        modifier = Modifier.fillMaxWidth().clickable { onClick() },
         shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surface
-        )
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                tint = if (isGranted) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error,
-                modifier = Modifier.size(32.dp)
-            )
-
+        Row(modifier = Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(imageVector = icon, contentDescription = null, tint = if (isGranted) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error, modifier = Modifier.size(32.dp))
             Spacer(modifier = Modifier.width(16.dp))
-
             Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.bodyMedium,
-                    fontWeight = FontWeight.SemiBold
-                )
-                Text(
-                    text = subtitle,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = if (isGranted) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error
-                )
+                Text(text = title, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
+                Text(text = subtitle, style = MaterialTheme.typography.bodySmall, color = if (isGranted) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error)
             }
-
             Spacer(modifier = Modifier.width(8.dp))
-
             if (isGranted) {
-                Icon(
-                    imageVector = Icons.Default.CheckCircle,
-                    contentDescription = "Đã cấp",
-                    tint = MaterialTheme.colorScheme.primary
-                )
+                Icon(imageVector = Icons.Default.CheckCircle, contentDescription = "Đã cấp", tint = MaterialTheme.colorScheme.primary)
             } else {
-                FilledTonalButton(
-                    onClick = onClick,
-                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
-                    shape = RoundedCornerShape(8.dp)
-                ) {
+                FilledTonalButton(onClick = onClick, contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp), shape = RoundedCornerShape(8.dp)) {
                     Text("Cấp quyền", style = MaterialTheme.typography.labelSmall)
                 }
             }

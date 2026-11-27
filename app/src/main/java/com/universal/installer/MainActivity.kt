@@ -2,9 +2,11 @@ package com.universal.installer
 
 import android.content.Intent
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -22,14 +24,24 @@ import com.universal.installer.ui.screens.SettingsScreen
 import com.universal.installer.ui.theme.UniversalInstallerTheme
 
 enum class Screen(val title: String, val icon: androidx.compose.ui.graphics.vector.ImageVector) {
-    INSTALLER("Trình cài đặt", Icons.Default.Download),
+    INSTALLER("Cài đặt", Icons.Default.Download),
     FILES("Tệp tải về", Icons.Default.Folder),
-    SETTINGS("Cài đặt", Icons.Default.Settings)
+    SETTINGS("Cài đặt & Quyền", Icons.Default.Settings)
 }
 
 class MainActivity : ComponentActivity() {
 
     private val viewModel: MainViewModel by viewModels()
+
+    // Launcher to request MANAGE_EXTERNAL_STORAGE on Android 11+
+    private val manageStorageLauncher = registerForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { viewModel.checkPermissions() }
+
+    // Launcher to request unknown sources permission
+    private val installSourceLauncher = registerForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { viewModel.checkPermissions() }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -39,6 +51,9 @@ class MainActivity : ComponentActivity() {
         setContent {
             UniversalInstallerTheme {
                 var currentScreen by remember { mutableStateOf(Screen.INSTALLER) }
+
+                // Auto-navigate to SETTINGS tab when file is opened externally
+                val installState by viewModel.installState.collectAsState()
 
                 Scaffold(
                     modifier = Modifier.fillMaxSize(),
@@ -67,6 +82,8 @@ class MainActivity : ComponentActivity() {
                         )
                         Screen.SETTINGS -> SettingsScreen(
                             viewModel = viewModel,
+                            onRequestInstallPermission = { requestInstallPermission() },
+                            onRequestStoragePermission = { requestStoragePermission() },
                             modifier = Modifier.padding(innerPadding)
                         )
                     }
@@ -89,7 +106,7 @@ class MainActivity : ComponentActivity() {
         if (intent == null) return
 
         val uri: Uri? = intent.data
-            ?: if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
+            ?: if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                 intent.getParcelableExtra(Intent.EXTRA_STREAM, Uri::class.java)
             } else {
                 @Suppress("DEPRECATION")
@@ -101,6 +118,24 @@ class MainActivity : ComponentActivity() {
 
         if (uri != null) {
             viewModel.handleSelectedUri(uri)
+        }
+    }
+
+    fun requestInstallPermission() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            val intent = Intent(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES).apply {
+                data = Uri.parse("package:$packageName")
+            }
+            installSourceLauncher.launch(intent)
+        }
+    }
+
+    fun requestStoragePermission() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            val intent = Intent(android.provider.Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION).apply {
+                data = Uri.parse("package:$packageName")
+            }
+            manageStorageLauncher.launch(intent)
         }
     }
 }

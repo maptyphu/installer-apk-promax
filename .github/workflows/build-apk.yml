@@ -35,7 +35,7 @@ jobs:
       - name: Rename APK for distribution
         run: |
           mkdir -p build_output
-          cp app/build/outputs/apk/release/app-release.apk build_output/Installer-APK-ProMax-v1.1.apk
+          cp app/build/outputs/apk/release/app-release.apk build_output/Installer-APK-ProMax-v1.2.apk
           cp app/build/outputs/apk/debug/app-debug.apk build_output/Installer-APK-ProMax-debug.apk
 
       - name: Upload APK Artifact
@@ -49,24 +49,22 @@ jobs:
         if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master'
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.1
-          name: "Installer APK ProMax v1.1"
+          tag_name: v1.2
+          name: "Installer APK ProMax v1.2"
           body: |
-            ### 🚀 Installer APK ProMax v1.1
+            ### 🤖 Installer APK ProMax v1.2
 
-            Phiên bản **1.1** với tính năng mới:
+            #### ✨ Tính năng mới trong v1.2:
+            - 🔗 **Hiển thị hộp thoại chọn ứng dụng**: Thêm priority=1000 để buộc Android/MIUI hiện chooser khi mở APK. Hướng dẫn đặt app mặc định cho MIUI/HyperOS có ngay trong tab "Cài đặt & Quyền".
+            - 🤖 **Icon robot Android mới**: To hơn, rõ ràng hơn.
+            - 📦 **Cài đặt hàng loạt**: Giữ lâu tệp để vào chế độ chọn nhiều → nhấn nút cài tất cả cùng lúc.
+            - 🗑️ **Xóa hàng loạt**: Chọn nhiều tệp → xóa tất cả cùng lúc.
+            - ✅ **Tự xóa sau khi cài thành công**: Tick vào ô "Xóa tệp sau khi cài thành công" – tệp được giữ lại nếu cài thất bại.
+            - 🔄 **Cho phép cài đặt phiên bản thấp hơn** (downgrade): Sử dụng `-d` flag của PackageInstaller.
+            - 🔔 **Tự động hỏi quyền**: Mở tab Cài đặt sẽ tự động mở hộp thoại cấp quyền nếu chưa được cấp.
 
-            #### ✨ Mới trong v1.1:
-            - 🔗 **Mở trực tiếp từ trình quản lý tệp**: Chạm vào file `.apk`, `.xapk`, `.apks`, `.apkm` trong ZArchiver, MiXplorer, Files... sẽ luôn mở thẳng **Installer APK ProMax** thay vì trình cài đặt hệ thống.
-            - 🏷️ **Đổi tên**: Từ "Universal Installer" → **Installer APK ProMax**
-
-            #### 🌟 Tính năng chính:
-            - 📦 **Cài đặt đa định dạng**: `.apk`, `.xapk`, `.apks`, `.apkm`, `.zip`
-            - 🧩 **Split APK & OBB** tự động
-            - 🎨 **Material 3 & Dynamic Color**
-            - 📂 **Quét tệp tải về** tự động
-            
-            Tải tệp `Installer-APK-ProMax-v1.1.apk` bên dưới để cài đặt trên thiết bị Android của bạn.
+            #### 📥 Cài đặt:
+            Tải `Installer-APK-ProMax-v1.2.apk` bên dưới.
           files: build_output/*.apk
           draft: false
           prerelease: false

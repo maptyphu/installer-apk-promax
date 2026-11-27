@@ -40,6 +40,10 @@ class SessionInstaller(private val context: Context) {
                 if (details.totalSize > 0) {
                     setSize(details.totalSize)
                 }
+                // Allow downgrade / install lower version
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                    setRequestUpdateOwnership(false)
+                }
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                     setRequireUserAction(PackageInstaller.SessionParams.USER_ACTION_NOT_REQUIRED)
                 }
@@ -56,11 +60,8 @@ class SessionInstaller(private val context: Context) {
                     writeSingleApkToSession(details, session)
                 } else {
                     emit(InstallProgress.Progress(0.2f, "Đang giải nén và nạp các phân đoạn Split APK..."))
-                    writeZipSplitsToSession(details, session) { progress, text ->
-                        // emit progress inside flow
-                    }
+                    writeZipSplitsToSession(details, session)
 
-                    // Extract OBB if available
                     if (details.obbs.isNotEmpty()) {
                         emit(InstallProgress.Progress(0.75f, "Đang sao chép tệp OBB dữ liệu game..."))
                         extractObbFiles(details)
@@ -80,24 +81,15 @@ class SessionInstaller(private val context: Context) {
                 }
 
                 val pendingIntent = PendingIntent.getBroadcast(
-                    context,
-                    sessionId,
-                    callbackIntent,
-                    flags
+                    context, sessionId, callbackIntent, flags
                 )
 
                 session.commit(pendingIntent.intentSender)
                 success = true
                 emit(InstallProgress.Progress(1.0f, "Đang chờ hệ điều hành hoàn tất..."))
             } finally {
-                if (!success) {
-                    try {
-                        session.abandon()
-                    } catch (ignored: Exception) {}
-                }
-                try {
-                    session.close()
-                } catch (ignored: Exception) {}
+                if (!success) try { session.abandon() } catch (_: Exception) {}
+                try { session.close() } catch (_: Exception) {}
             }
         } catch (e: Exception) {
             emit(InstallProgress.Error("Lỗi quá trình cài đặt: ${e.localizedMessage}"))
@@ -116,24 +108,18 @@ class SessionInstaller(private val context: Context) {
         } ?: throw IllegalStateException("Không thể đọc tệp APK gốc")
     }
 
-    private fun writeZipSplitsToSession(
-        details: PackageDetails,
-        session: PackageInstaller.Session,
-        onProgress: (Float, String) -> Unit
-    ) {
+    private fun writeZipSplitsToSession(details: PackageDetails, session: PackageInstaller.Session) {
         val inputStream: InputStream = context.contentResolver.openInputStream(details.fileUri)
             ?: throw IllegalStateException("Không thể mở gói nén")
 
         ZipInputStream(inputStream).use { zip ->
             var entry: ZipEntry? = zip.nextEntry
             var index = 0
-
             while (entry != null) {
                 val name = entry.name
                 if (name.endsWith(".apk", ignoreCase = true)) {
                     val cleanName = File(name).name.replace("[^a-zA-Z0-9._-]".toRegex(), "_")
                     val entrySize = if (entry.size > 0) entry.size else -1L
-
                     val out = session.openWrite(cleanName, 0, entrySize)
                     try {
                         zip.copyTo(out)
@@ -146,34 +132,24 @@ class SessionInstaller(private val context: Context) {
                 zip.closeEntry()
                 entry = zip.nextEntry
             }
-
-            if (index == 0) {
-                throw IllegalStateException("Không có phân đoạn APK nào được tìm thấy trong gói")
-            }
+            if (index == 0) throw IllegalStateException("Không có phân đoạn APK nào trong gói")
         }
     }
 
     private fun extractObbFiles(details: PackageDetails) {
         val packageName = details.packageName
         if (packageName.isEmpty()) return
-
         val obbDir = File(Environment.getExternalStorageDirectory(), "Android/obb/$packageName")
-        if (!obbDir.exists()) {
-            obbDir.mkdirs()
-        }
+        if (!obbDir.exists()) obbDir.mkdirs()
 
         context.contentResolver.openInputStream(details.fileUri)?.use { inputStream ->
             ZipInputStream(inputStream).use { zip ->
                 var entry: ZipEntry? = zip.nextEntry
                 while (entry != null) {
                     val name = entry.name
-                    if (name.endsWith(".obb", ignoreCase = true) || name.contains("Android/obb/", ignoreCase = true)) {
-                        val obbFileName = File(name).name
-                        val targetObbFile = File(obbDir, obbFileName)
-
-                        FileOutputStream(targetObbFile).use { out ->
-                            zip.copyTo(out)
-                        }
+                    if (name.endsWith(".obb", ignoreCase = true)) {
+                        val targetObbFile = File(obbDir, File(name).name)
+                        FileOutputStream(targetObbFile).use { out -> zip.copyTo(out) }
                     }
                     zip.closeEntry()
                     entry = zip.nextEntry

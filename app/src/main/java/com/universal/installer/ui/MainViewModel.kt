@@ -32,6 +32,23 @@ data class ScannedFile(
     val lastModified: Long
 )
 
+/** Kết quả của từng lượt batch install */
+data class BatchResult(
+    val fileName: String,
+    val success: Boolean,
+    val message: String
+)
+
+/** Trạng thái toàn bộ quá trình batch install */
+data class BatchState(
+    val total: Int = 0,
+    val current: Int = 0,
+    val currentName: String = "",
+    val results: List<BatchResult> = emptyList(),
+    val isRunning: Boolean = false,
+    val isDone: Boolean = false
+)
+
 class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     private val _installState = MutableStateFlow<InstallState>(InstallState.Idle)
@@ -49,7 +66,19 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val _hasStoragePermission = MutableStateFlow(false)
     val hasStoragePermission: StateFlow<Boolean> = _hasStoragePermission.asStateFlow()
 
+    // Batch
+    private val _selectedFiles = MutableStateFlow<Set<String>>(emptySet())
+    val selectedFiles: StateFlow<Set<String>> = _selectedFiles.asStateFlow()
+
+    private val _batchState = MutableStateFlow(BatchState())
+    val batchState: StateFlow<BatchState> = _batchState.asStateFlow()
+
+    // Delete after install option
+    private val _deleteAfterInstall = MutableStateFlow(false)
+    val deleteAfterInstall: StateFlow<Boolean> = _deleteAfterInstall.asStateFlow()
+
     private val installer = SessionInstaller(application)
+    private var currentInstallFile: File? = null
 
     init {
         checkPermissions()
@@ -60,9 +89,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         val app = getApplication<Application>()
         _hasInstallPermission.value = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             app.packageManager.canRequestPackageInstalls()
-        } else {
-            true
-        }
+        } else true
 
         _hasStoragePermission.value = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
             Environment.isExternalStorageManager()
@@ -82,19 +109,27 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                             packageName = event.packageName,
                             appName = appName
                         )
+                        // Auto-delete if option enabled
+                        if (_deleteAfterInstall.value) {
+                            currentInstallFile?.let { f -> if (f.exists()) f.delete() }
+                            scanStorageFiles()
+                        }
                     }
                     is InstallEvent.Failure -> {
                         _installState.value = InstallState.Error(
                             message = event.message,
                             details = "Mã trạng thái: ${event.status}"
                         )
+                        // Keep file on failure
                     }
-                    is InstallEvent.UserActionRequired -> {
-                        // System installation prompt is open
-                    }
+                    is InstallEvent.UserActionRequired -> { /* system prompt shown */ }
                 }
             }
         }
+    }
+
+    fun setDeleteAfterInstall(value: Boolean) {
+        _deleteAfterInstall.value = value
     }
 
     fun handleSelectedUri(uri: Uri) {
@@ -115,21 +150,19 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun installCurrentPackage() {
         val currentState = _installState.value
         if (currentState !is InstallState.Parsed) return
-
         val details = currentState.details
+        // Track file for auto-delete
+        currentInstallFile = details.fileUri.path?.let { File(it) }
+
         viewModelScope.launch {
             _installState.value = InstallState.Installing(0.1f, "Đang khởi chạy phiên cài đặt...")
             installer.install(details).collect { progress ->
                 when (progress) {
-                    is InstallProgress.Progress -> {
+                    is InstallProgress.Progress ->
                         _installState.value = InstallState.Installing(progress.percentage, progress.statusMessage)
-                    }
-                    is InstallProgress.SessionCreated -> {
-                        // Session active
-                    }
-                    is InstallProgress.Error -> {
+                    is InstallProgress.SessionCreated -> { /* session started */ }
+                    is InstallProgress.Error ->
                         _installState.value = InstallState.Error(progress.message)
-                    }
                 }
             }
         }
@@ -137,7 +170,103 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun resetState() {
         _installState.value = InstallState.Idle
+        currentInstallFile = null
     }
+
+    // ─── Batch Install ───────────────────────────────────────────────
+
+    fun toggleSelectFile(path: String) {
+        val current = _selectedFiles.value.toMutableSet()
+        if (current.contains(path)) current.remove(path) else current.add(path)
+        _selectedFiles.value = current
+    }
+
+    fun selectAll() {
+        _selectedFiles.value = _scannedFiles.value.map { it.file.absolutePath }.toSet()
+    }
+
+    fun clearSelection() {
+        _selectedFiles.value = emptySet()
+    }
+
+    fun batchInstall() {
+        val paths = _selectedFiles.value.toList()
+        if (paths.isEmpty()) return
+
+        viewModelScope.launch {
+            val files = _scannedFiles.value.filter { paths.contains(it.file.absolutePath) }
+            _batchState.value = BatchState(total = files.size, isRunning = true)
+            val results = mutableListOf<BatchResult>()
+
+            for ((index, sf) in files.withIndex()) {
+                _batchState.value = _batchState.value.copy(
+                    current = index + 1, currentName = sf.name
+                )
+                try {
+                    val uri = Uri.fromFile(sf.file)
+                    val parseResult = PackageArchiveParser.parseUri(getApplication(), uri)
+                    parseResult.onSuccess { details ->
+                        // Install synchronously by collecting flow and waiting for receiver event
+                        installSingleFileForBatch(details, sf, results)
+                    }.onFailure { e ->
+                        results.add(BatchResult(sf.name, false, "Không đọc được: ${e.localizedMessage}"))
+                    }
+                } catch (e: Exception) {
+                    results.add(BatchResult(sf.name, false, e.localizedMessage ?: "Lỗi không xác định"))
+                }
+            }
+
+            _batchState.value = BatchState(
+                total = files.size,
+                current = files.size,
+                results = results,
+                isRunning = false,
+                isDone = true
+            )
+            clearSelection()
+            scanStorageFiles()
+        }
+    }
+
+    private suspend fun installSingleFileForBatch(
+        details: PackageDetails,
+        sf: ScannedFile,
+        results: MutableList<BatchResult>
+    ) {
+        // We just trigger install; the system will show user confirmation per package
+        try {
+            installer.install(details).collect { progress ->
+                when (progress) {
+                    is InstallProgress.Error -> {
+                        results.add(BatchResult(sf.name, false, progress.message))
+                    }
+                    else -> { /* progress */ }
+                }
+            }
+            // If flow completes without error -> session was committed (pending user confirm)
+            results.add(BatchResult(sf.name, true, "Đã gửi yêu cầu cài đặt"))
+            if (_deleteAfterInstall.value && sf.file.exists()) sf.file.delete()
+        } catch (e: Exception) {
+            results.add(BatchResult(sf.name, false, e.localizedMessage ?: "Lỗi"))
+        }
+    }
+
+    fun batchDelete() {
+        val paths = _selectedFiles.value.toList()
+        viewModelScope.launch(Dispatchers.IO) {
+            paths.forEach { path ->
+                try { File(path).delete() } catch (_: Exception) {}
+            }
+            clearSelection()
+            scanStorageFiles()
+        }
+    }
+
+    fun deleteBatchDone() {
+        _batchState.value = BatchState()
+    }
+
+    // ─── Storage Scanner ─────────────────────────────────────────────
 
     fun scanStorageFiles() {
         viewModelScope.launch {
@@ -149,11 +278,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     File(Environment.getExternalStorageDirectory(), "Download"),
                     File(Environment.getExternalStorageDirectory(), "Telegram/Telegram Documents")
                 )
-
                 for (dir in downloadDirs) {
-                    if (dir.exists() && dir.isDirectory) {
-                        scanDirectory(dir, results, maxDepth = 2)
-                    }
+                    if (dir.exists() && dir.isDirectory) scanDirectory(dir, results, maxDepth = 2)
                 }
                 results.sortedByDescending { it.lastModified }
             }
@@ -165,7 +291,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private fun scanDirectory(dir: File, results: MutableList<ScannedFile>, maxDepth: Int) {
         if (maxDepth < 0) return
         val files = dir.listFiles() ?: return
-
         for (file in files) {
             if (file.isDirectory) {
                 scanDirectory(file, results, maxDepth - 1)
@@ -178,17 +303,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     name.endsWith(".apk") -> PackageType.APK
                     else -> null
                 }
-
                 if (type != null) {
-                    results.add(
-                        ScannedFile(
-                            file = file,
-                            name = file.name,
-                            size = file.length(),
-                            type = type,
-                            lastModified = file.lastModified()
-                        )
-                    )
+                    results.add(ScannedFile(file, file.name, file.length(), type, file.lastModified()))
                 }
             }
         }
