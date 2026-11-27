@@ -1,0 +1,13 @@
+<resources>
+    <string name="app_name">Universal Installer</string>
+    <string name="title_installer">Trình cài đặt</string>
+    <string name="title_files">Quản lý tệp</string>
+    <string name="title_settings">Cài đặt &amp; Quyền</string>
+    <string name="select_package">Chọn gói cài đặt</string>
+    <string name="select_package_desc">Hỗ trợ tệp .apk, .xapk, .apks, .apkm, .zip</string>
+    <string name="install_now">Cài đặt ngay</string>
+    <string name="installing">Đang cài đặt…</string>
+    <string name="extracting">Đang giải nén gói…</string>
+    <string name="install_success">Cài đặt thành công!</string>
+    <string name="open_app">Mở ứng dụng</string>
+</resources>
