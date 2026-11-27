@@ -71,6 +71,7 @@ object PackageArchiveParser {
                 ?: return Result.failure(Exception("Không thể giải mã cấu trúc tệp APK"))
 
             val appInfo = packageInfo.applicationInfo
+                ?: return Result.failure(Exception("Không tìm thấy thông tin ứng dụng trong tệp APK"))
             appInfo.sourceDir = tempApk.absolutePath
             appInfo.publicSourceDir = tempApk.absolutePath
 
@@ -204,6 +205,7 @@ object PackageArchiveParser {
                 val packageInfo = pm.getPackageArchiveInfo(baseApkTempFile.absolutePath, PackageManager.GET_META_DATA)
                 if (packageInfo != null) {
                     val appInfo = packageInfo.applicationInfo
+                ?: return Result.failure(Exception("Không tìm thấy thông tin ứng dụng trong tệp APK"))
                     appInfo.sourceDir = baseApkTempFile.absolutePath
                     appInfo.publicSourceDir = baseApkTempFile.absolutePath
 
