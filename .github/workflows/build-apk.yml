@@ -1,4 +1,4 @@
-name: Build Android APK
+name: Build Android APK - Installer APK ProMax
 
 on:
   push:
@@ -35,13 +35,13 @@ jobs:
       - name: Rename APK for distribution
         run: |
           mkdir -p build_output
-          cp app/build/outputs/apk/release/app-release.apk build_output/Universal-Installer-v1.0.0.apk
-          cp app/build/outputs/apk/debug/app-debug.apk build_output/Universal-Installer-debug.apk
+          cp app/build/outputs/apk/release/app-release.apk build_output/Installer-APK-ProMax-v1.1.apk
+          cp app/build/outputs/apk/debug/app-debug.apk build_output/Installer-APK-ProMax-debug.apk
 
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: Universal-Installer-APKs
+          name: Installer-APK-ProMax-APKs
           path: build_output/*.apk
           retention-days: 30
 
@@ -49,22 +49,24 @@ jobs:
         if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master'
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.0.0
-          name: "Universal Installer v1.0.0"
+          tag_name: v1.1
+          name: "Installer APK ProMax v1.1"
           body: |
-            ### 🚀 Universal Installer for Android (Trình cài đặt APK, XAPK, APKS, APKM, ZIP)
-            
-            Phiên bản phát hành chính thức đầu tiên của **Universal Installer**!
-            
+            ### 🚀 Installer APK ProMax v1.1
+
+            Phiên bản **1.1** với tính năng mới:
+
+            #### ✨ Mới trong v1.1:
+            - 🔗 **Mở trực tiếp từ trình quản lý tệp**: Chạm vào file `.apk`, `.xapk`, `.apks`, `.apkm` trong ZArchiver, MiXplorer, Files... sẽ luôn mở thẳng **Installer APK ProMax** thay vì trình cài đặt hệ thống.
+            - 🏷️ **Đổi tên**: Từ "Universal Installer" → **Installer APK ProMax**
+
             #### 🌟 Tính năng chính:
-            - 📦 **Cài đặt đa định dạng**: Hỗ trợ `.apk`, `.xapk`, `.apks`, `.apkm`, `.zip`.
-            - 🧩 **PackageInstaller Session API**: Hỗ trợ chia tách Split APKs chuẩn Android hiện đại (Android 8.0 đến Android 15+).
-            - 🎮 **Tự động sao chép OBB**: Tự động giải nén và di chuyển dữ liệu game OBB vào thư mục `/sdcard/Android/obb/<package>/`.
-            - 🎨 **Giao diện Material 3 & Jetpack Compose**: Thiết kế trực quan, mượt mà, hỗ trợ Dark / Light mode.
-            - 📂 **Trình quét tệp tích hợp**: Tự động phát hiện các gói cài đặt có sẵn trong thư mục Downloads.
-            - 🔗 **Liên kết ứng dụng**: Mở trực tiếp khi nhấn vào file từ ZArchiver, Mixplorer, Chrome, Telegram...
+            - 📦 **Cài đặt đa định dạng**: `.apk`, `.xapk`, `.apks`, `.apkm`, `.zip`
+            - 🧩 **Split APK & OBB** tự động
+            - 🎨 **Material 3 & Dynamic Color**
+            - 📂 **Quét tệp tải về** tự động
             
-            Tải tệp `Universal-Installer-v1.0.0.apk` bên dưới để cài đặt trên thiết bị Android của bạn.
+            Tải tệp `Installer-APK-ProMax-v1.1.apk` bên dưới để cài đặt trên thiết bị Android của bạn.
           files: build_output/*.apk
           draft: false
           prerelease: false
