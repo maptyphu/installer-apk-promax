@@ -4,41 +4,61 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <!-- Background -->
+
+    <!-- Background blue -->
     <path
         android:fillColor="#1565C0"
         android:pathData="M0,0h108v108h-108z" />
-    <!-- Android Robot Body - centered and larger -->
-    <!-- Head -->
+
+    <!-- Robot Head (rounded rect via path) -->
     <path
         android:fillColor="#FFFFFF"
-        android:pathData="M30,52 A24,24 0 0,1 78,52 L78,76 Q78,80 74,80 L34,80 Q30,80 30,76 Z" />
-    <!-- Left eye -->
-    <circle android:fillColor="#1565C0" android:centerX="42" android:centerY="62" android:radius="4" />
-    <!-- Right eye -->
-    <circle android:fillColor="#1565C0" android:centerX="66" android:centerY="62" android:radius="4" />
-    <!-- Antenna left -->
+        android:pathData="M30,50 Q30,46 34,46 L74,46 Q78,46 78,50 L78,76 Q78,80 74,80 L34,80 Q30,80 30,76 Z" />
+
+    <!-- Left Eye -->
+    <path
+        android:fillColor="#1565C0"
+        android:pathData="M42,58 m-4,0 a4,4 0 1,0 8,0 a4,4 0 1,0 -8,0" />
+
+    <!-- Right Eye -->
+    <path
+        android:fillColor="#1565C0"
+        android:pathData="M66,58 m-4,0 a4,4 0 1,0 8,0 a4,4 0 1,0 -8,0" />
+
+    <!-- Antenna Left -->
     <path
         android:fillColor="#FFFFFF"
-        android:strokeColor="#FFFFFF"
-        android:strokeWidth="3"
-        android:pathData="M42,52 L35,38"
-        android:strokeLineCap="round" />
-    <circle android:fillColor="#FFFFFF" android:centerX="34" android:centerY="36" android:radius="4" />
-    <!-- Antenna right -->
+        android:pathData="M42,46 L35,32 Q34,30 36,30 L36,30 Q38,30 39,32 L46,46 Z" />
     <path
         android:fillColor="#FFFFFF"
-        android:strokeColor="#FFFFFF"
-        android:strokeWidth="3"
-        android:pathData="M66,52 L73,38"
-        android:strokeLineCap="round" />
-    <circle android:fillColor="#FFFFFF" android:centerX="74" android:centerY="36" android:radius="4" />
-    <!-- Left arm -->
-    <rect android:fillColor="#FFFFFF" android:left="18" android:top="52" android:right="30" android:bottom="72" android:rx="6" />
-    <!-- Right arm -->
-    <rect android:fillColor="#FFFFFF" android:left="78" android:top="52" android:right="90" android:bottom="72" android:rx="6" />
-    <!-- Left leg -->
-    <rect android:fillColor="#FFFFFF" android:left="36" android:top="80" android:right="48" android:bottom="96" android:rx="6" />
-    <!-- Right leg -->
-    <rect android:fillColor="#FFFFFF" android:left="60" android:top="80" android:right="72" android:bottom="96" android:rx="6" />
+        android:pathData="M36,26 m-5,0 a5,5 0 1,0 10,0 a5,5 0 1,0 -10,0" />
+
+    <!-- Antenna Right -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M66,46 L73,32 Q74,30 72,30 L72,30 Q70,30 69,32 L62,46 Z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M72,26 m-5,0 a5,5 0 1,0 10,0 a5,5 0 1,0 -10,0" />
+
+    <!-- Left Arm (rounded via path) -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M16,52 Q16,48 20,48 L30,48 L30,70 L20,70 Q16,70 16,66 Z" />
+
+    <!-- Right Arm -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M78,48 L88,48 Q92,48 92,52 L92,66 Q92,70 88,70 L78,70 Z" />
+
+    <!-- Left Leg -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M36,80 L48,80 L48,96 Q48,100 44,100 L40,100 Q36,100 36,96 Z" />
+
+    <!-- Right Leg -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M60,80 L72,80 L72,96 Q72,100 68,100 L64,100 Q60,100 60,96 Z" />
+
 </vector>
