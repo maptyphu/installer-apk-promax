@@ -27,7 +27,7 @@ sealed class InstallProgress {
 
 class SessionInstaller(private val context: Context) {
 
-    fun install(details: PackageDetails): Flow<InstallProgress> = flow {
+    fun install(details: PackageDetails, requireUserAction: Boolean = false): Flow<InstallProgress> = flow {
         val packageInstaller = context.packageManager.packageInstaller
 
         try {
@@ -41,7 +41,8 @@ class SessionInstaller(private val context: Context) {
                     setSize(details.totalSize)
                 }
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                    setRequireUserAction(PackageInstaller.SessionParams.USER_ACTION_NOT_REQUIRED)
+                    setRequireUserAction(if (requireUserAction) PackageInstaller.SessionParams.USER_ACTION_REQUIRED
+                    else PackageInstaller.SessionParams.USER_ACTION_NOT_REQUIRED)
                 }
             }
 

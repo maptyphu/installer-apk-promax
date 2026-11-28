@@ -1,7 +1,9 @@
 package com.universal.installer.ui
 
 import android.app.Application
+import android.content.ComponentName
 import android.content.Intent
+import androidx.core.content.FileProvider
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
@@ -79,6 +81,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     private val installer = SessionInstaller(application)
     private var currentInstallFile: File? = null
+    private var lastDetails: PackageDetails? = null
+    private var lastCommitMs: Long = 0L
+    private var retryStage = 0
 
     init {
         checkPermissions()
@@ -116,11 +121,25 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                         }
                     }
                     is InstallEvent.Failure -> {
-                        _installState.value = InstallState.Error(
-                            message = event.message,
-                            details = "Mã trạng thái: ${event.status}"
-                        )
-                        // Keep file on failure
+                        val details = lastDetails
+                        val quickAbort = event.status == android.content.pm.PackageInstaller.STATUS_FAILURE_ABORTED &&
+                            details != null && lastCommitMs > 0 &&
+                            System.currentTimeMillis() - lastCommitMs < 4000
+                        if (quickAbort && retryStage == 0) {
+                            // Bị hủy ngay lập tức (không có thao tác người dùng): thử lại với USER_ACTION_REQUIRED
+                            retryStage = 1
+                            runInstall(details!!, requireUserAction = true)
+                        } else if (quickAbort && retryStage == 1 && details!!.type == PackageType.APK) {
+                            // Trình cài đặt theo phiên bị ROM chặn: chuyển sang trình cài đặt hệ thống
+                            retryStage = 2
+                            launchSystemInstaller(details)
+                        } else {
+                            val hint = if (quickAbort) "\nROM (MIUI/HyperOS) đang chặn cài đặt theo phiên. Hãy bật 'Cài đặt qua USB' và tắt 'Tối ưu hóa MIUI/HyperOS' trong Tùy chọn nhà phát triển." else ""
+                            _installState.value = InstallState.Error(
+                                message = event.message + hint,
+                                details = "Mã trạng thái: ${event.status}"
+                            )
+                        }
                     }
                     is InstallEvent.UserActionRequired -> { /* system prompt shown */ }
                 }
@@ -154,16 +173,58 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         // Track file for auto-delete
         currentInstallFile = details.fileUri.path?.let { File(it) }
 
+        lastDetails = details
+        retryStage = 0
+        lastCommitMs = 0L
+        runInstall(details, requireUserAction = false)
+    }
+
+    private fun runInstall(details: PackageDetails, requireUserAction: Boolean) {
         viewModelScope.launch {
+            lastCommitMs = 0L
             _installState.value = InstallState.Installing(0.1f, "Đang khởi chạy phiên cài đặt...")
-            installer.install(details).collect { progress ->
+            installer.install(details, requireUserAction).collect { progress ->
                 when (progress) {
-                    is InstallProgress.Progress ->
+                    is InstallProgress.Progress -> {
+                        if (progress.percentage >= 1.0f) lastCommitMs = System.currentTimeMillis()
                         _installState.value = InstallState.Installing(progress.percentage, progress.statusMessage)
+                    }
                     is InstallProgress.SessionCreated -> { /* session started */ }
                     is InstallProgress.Error ->
                         _installState.value = InstallState.Error(progress.message)
                 }
+            }
+        }
+    }
+
+    private fun launchSystemInstaller(details: PackageDetails) {
+        val app = getApplication<Application>()
+        viewModelScope.launch {
+            _installState.value = InstallState.Installing(0.95f, "Đang mở trình cài đặt hệ thống...")
+            try {
+                val uri = withContext(Dispatchers.IO) {
+                    val dir = File(app.cacheDir, "apk_fallback").apply { mkdirs(); listFiles()?.forEach { it.delete() } }
+                    val out = File(dir, "install.apk")
+                    app.contentResolver.openInputStream(details.fileUri)?.use { input ->
+                        out.outputStream().use { input.copyTo(it) }
+                    } ?: throw IllegalStateException("Không thể đọc tệp APK")
+                    FileProvider.getUriForFile(app, "${app.packageName}.fileprovider", out)
+                }
+                val view = Intent(Intent.ACTION_VIEW).apply {
+                    setDataAndType(uri, "application/vnd.android.package-archive")
+                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                }
+                // Loại trừ chính app này để tránh mở lại vòng lặp
+                val chooser = Intent.createChooser(view, "Cài đặt bằng").apply {
+                    putExtra(Intent.EXTRA_EXCLUDE_COMPONENTS, arrayOf(
+                        ComponentName(app, com.universal.installer.MainActivity::class.java)
+                    ))
+                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                }
+                app.startActivity(chooser)
+                _installState.value = InstallState.Idle
+            } catch (e: Exception) {
+                _installState.value = InstallState.Error("Không mở được trình cài đặt hệ thống", e.localizedMessage)
             }
         }
     }
