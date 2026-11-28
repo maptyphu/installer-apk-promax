@@ -12,7 +12,7 @@ import kotlinx.coroutines.flow.asSharedFlow
 sealed class InstallEvent {
     data class Success(val packageName: String) : InstallEvent()
     data class Failure(val message: String, val status: Int) : InstallEvent()
-    object UserActionRequired : InstallEvent()
+    data class UserActionRequired(val confirmIntent: Intent) : InstallEvent()
 }
 
 class InstallResultReceiver : BroadcastReceiver() {
@@ -20,6 +20,9 @@ class InstallResultReceiver : BroadcastReceiver() {
     companion object {
         const val ACTION_INSTALL_STATUS = "com.universal.installer.ACTION_INSTALL_STATUS"
         private const val TAG = "InstallResultReceiver"
+
+        @Volatile
+        var isMainActivityActive: Boolean = false
 
         private val _events = MutableSharedFlow<InstallEvent>(extraBufferCapacity = 10)
         val events = _events.asSharedFlow()
@@ -44,9 +47,17 @@ class InstallResultReceiver : BroadcastReceiver() {
                 }
 
                 if (confirmIntent != null) {
-                    confirmIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                    context.startActivity(confirmIntent)
-                    _events.tryEmit(InstallEvent.UserActionRequired)
+                    if (isMainActivityActive) {
+                        _events.tryEmit(InstallEvent.UserActionRequired(confirmIntent))
+                    } else {
+                        confirmIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                        try {
+                            context.startActivity(confirmIntent)
+                        } catch (e: Exception) {
+                            Log.e(TAG, "Failed to launch confirmIntent from receiver", e)
+                        }
+                        _events.tryEmit(InstallEvent.UserActionRequired(confirmIntent))
+                    }
                 }
             }
 

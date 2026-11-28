@@ -40,10 +40,6 @@ class SessionInstaller(private val context: Context) {
                 if (details.totalSize > 0) {
                     setSize(details.totalSize)
                 }
-                // Allow downgrade / install lower version
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                    setRequestUpdateOwnership(false)
-                }
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                     setRequireUserAction(PackageInstaller.SessionParams.USER_ACTION_NOT_REQUIRED)
                 }
@@ -97,8 +93,9 @@ class SessionInstaller(private val context: Context) {
     }.flowOn(Dispatchers.IO)
 
     private fun writeSingleApkToSession(details: PackageDetails, session: PackageInstaller.Session) {
+        val sizeBytes = if (details.totalSize > 0) details.totalSize else -1L
         context.contentResolver.openInputStream(details.fileUri)?.use { input ->
-            val out = session.openWrite("base.apk", 0, details.totalSize)
+            val out = session.openWrite("base.apk", 0, sizeBytes)
             try {
                 input.copyTo(out)
                 session.fsync(out)

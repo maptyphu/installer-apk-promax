@@ -35,6 +35,7 @@ import java.util.Locale
 @Composable
 fun InstallerScreen(
     viewModel: MainViewModel,
+    onRequestInstallPermission: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val installState by viewModel.installState.collectAsState()
@@ -73,7 +74,10 @@ fun InstallerScreen(
                 hasInstallPermission = hasInstallPermission,
                 deleteAfterInstall = deleteAfterInstall,
                 onDeleteAfterInstallChange = { viewModel.setDeleteAfterInstall(it) },
-                onInstall = { viewModel.installCurrentPackage() },
+                onInstall = {
+                    if (hasInstallPermission) viewModel.installCurrentPackage()
+                    else onRequestInstallPermission()
+                },
                 onCancel = { viewModel.resetState() }
             )
             is InstallState.Installing -> InstallingView(
@@ -271,12 +275,11 @@ fun ParsedPackageView(
             Button(
                 onClick = onInstall,
                 modifier = Modifier.weight(2f).height(52.dp),
-                shape = RoundedCornerShape(14.dp),
-                enabled = hasInstallPermission
+                shape = RoundedCornerShape(14.dp)
             ) {
-                Icon(Icons.Default.Download, contentDescription = null)
+                Icon(if (hasInstallPermission) Icons.Default.Download else Icons.Default.Security, contentDescription = null)
                 Spacer(modifier = Modifier.width(8.dp))
-                Text(if (hasInstallPermission) "Cài đặt ngay" else "Cần cấp quyền")
+                Text(if (hasInstallPermission) "Cài đặt ngay" else "Cấp quyền cài đặt")
             }
         }
     }

@@ -35,7 +35,7 @@ jobs:
       - name: Rename APK for distribution
         run: |
           mkdir -p build_output
-          cp app/build/outputs/apk/release/app-release.apk build_output/Installer-APK-ProMax-v1.2.apk
+          cp app/build/outputs/apk/release/app-release.apk build_output/Installer-APK-ProMax-v1.3.apk
           cp app/build/outputs/apk/debug/app-debug.apk build_output/Installer-APK-ProMax-debug.apk
 
       - name: Upload APK Artifact
@@ -49,22 +49,19 @@ jobs:
         if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master'
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.2
-          name: "Installer APK ProMax v1.2"
+          tag_name: v1.3
+          name: "Installer APK ProMax v1.3"
           body: |
-            ### 🤖 Installer APK ProMax v1.2
+            ### 🤖 Installer APK ProMax v1.3
 
-            #### ✨ Tính năng mới trong v1.2:
-            - 🔗 **Hiển thị hộp thoại chọn ứng dụng**: Thêm priority=1000 để buộc Android/MIUI hiện chooser khi mở APK. Hướng dẫn đặt app mặc định cho MIUI/HyperOS có ngay trong tab "Cài đặt & Quyền".
-            - 🤖 **Icon robot Android mới**: To hơn, rõ ràng hơn.
-            - 📦 **Cài đặt hàng loạt**: Giữ lâu tệp để vào chế độ chọn nhiều → nhấn nút cài tất cả cùng lúc.
-            - 🗑️ **Xóa hàng loạt**: Chọn nhiều tệp → xóa tất cả cùng lúc.
-            - ✅ **Tự xóa sau khi cài thành công**: Tick vào ô "Xóa tệp sau khi cài thành công" – tệp được giữ lại nếu cài thất bại.
-            - 🔄 **Cho phép cài đặt phiên bản thấp hơn** (downgrade): Sử dụng `-d` flag của PackageInstaller.
-            - 🔔 **Tự động hỏi quyền**: Mở tab Cài đặt sẽ tự động mở hộp thoại cấp quyền nếu chưa được cấp.
+            #### 🛠️ Sửa lỗi & Cải tiến trong v1.3:
+            - 🔑 **Ký APK cố định**: Sử dụng keystore cố định để có thể cập nhật đè lên phiên bản cũ (từ v1.3 trở đi) mà không cần gỡ cài đặt.
+            - 🐛 **Sửa lỗi crash quét thư mục**: Khắc phục lỗi trùng lặp đường dẫn Download gây crash ứng dụng.
+            - 📦 **Sửa lỗi không cài được APK**: Loại bỏ API gây crash trên Android 10–13, sửa `openWrite` và xử lý hộp thoại xác nhận cài đặt trực tiếp từ Activity (không bị Android 14+/MIUI chặn).
+            - 🔗 **Cải thiện nhận diện tệp cài đặt**: Bổ sung intent filter cho `INSTALL_PACKAGE` không kèm MIME type và hỗ trợ `file://` cho XAPK/APKS/APKM.
 
             #### 📥 Cài đặt:
-            Tải `Installer-APK-ProMax-v1.2.apk` bên dưới.
+            Tải `Installer-APK-ProMax-v1.3.apk` bên dưới.
           files: build_output/*.apk
           draft: false
           prerelease: false

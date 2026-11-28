@@ -17,6 +17,8 @@ import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import com.universal.installer.receiver.InstallEvent
+import com.universal.installer.receiver.InstallResultReceiver
 import com.universal.installer.ui.MainViewModel
 import com.universal.installer.ui.screens.FileExplorerScreen
 import com.universal.installer.ui.screens.InstallerScreen
@@ -52,8 +54,22 @@ class MainActivity : ComponentActivity() {
             UniversalInstallerTheme {
                 var currentScreen by remember { mutableStateOf(Screen.INSTALLER) }
 
-                // Auto-navigate to SETTINGS tab when file is opened externally
-                val installState by viewModel.installState.collectAsState()
+                // Launch system install confirmation directly from the foreground Activity
+                // to avoid Android 14+ / MIUI Background Activity Launch restrictions.
+                LaunchedEffect(Unit) {
+                    InstallResultReceiver.events.collect { event ->
+                        if (event is InstallEvent.UserActionRequired) {
+                            try {
+                                startActivity(event.confirmIntent)
+                            } catch (_: Exception) {
+                                try {
+                                    event.confirmIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                                    startActivity(event.confirmIntent)
+                                } catch (_: Exception) {}
+                            }
+                        }
+                    }
+                }
 
                 Scaffold(
                     modifier = Modifier.fillMaxSize(),
@@ -73,6 +89,7 @@ class MainActivity : ComponentActivity() {
                     when (currentScreen) {
                         Screen.INSTALLER -> InstallerScreen(
                             viewModel = viewModel,
+                            onRequestInstallPermission = { requestInstallPermission() },
                             modifier = Modifier.padding(innerPadding)
                         )
                         Screen.FILES -> FileExplorerScreen(
@@ -95,6 +112,16 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         handleIntent(intent)
+    }
+
+    override fun onStart() {
+        super.onStart()
+        InstallResultReceiver.isMainActivityActive = true
+    }
+
+    override fun onStop() {
+        super.onStop()
+        InstallResultReceiver.isMainActivityActive = false
     }
 
     override fun onResume() {

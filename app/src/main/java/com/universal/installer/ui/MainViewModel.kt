@@ -233,19 +233,17 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         sf: ScannedFile,
         results: MutableList<BatchResult>
     ) {
-        // We just trigger install; the system will show user confirmation per package
+        var hasError = false
         try {
             installer.install(details).collect { progress ->
-                when (progress) {
-                    is InstallProgress.Error -> {
-                        results.add(BatchResult(sf.name, false, progress.message))
-                    }
-                    else -> { /* progress */ }
+                if (progress is InstallProgress.Error) {
+                    hasError = true
+                    results.add(BatchResult(sf.name, false, progress.message))
                 }
             }
-            // If flow completes without error -> session was committed (pending user confirm)
-            results.add(BatchResult(sf.name, true, "Đã gửi yêu cầu cài đặt"))
-            if (_deleteAfterInstall.value && sf.file.exists()) sf.file.delete()
+            if (!hasError) {
+                results.add(BatchResult(sf.name, true, "Đã gửi yêu cầu cài đặt"))
+            }
         } catch (e: Exception) {
             results.add(BatchResult(sf.name, false, e.localizedMessage ?: "Lỗi"))
         }
@@ -273,15 +271,23 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             _isScanning.value = true
             val filesList = withContext(Dispatchers.IO) {
                 val results = mutableListOf<ScannedFile>()
-                val downloadDirs = listOfNotNull(
-                    Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS),
-                    File(Environment.getExternalStorageDirectory(), "Download"),
-                    File(Environment.getExternalStorageDirectory(), "Telegram/Telegram Documents")
+                val rawDirs = listOfNotNull(
+                    runCatching { Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS) }.getOrNull(),
+                    runCatching { File(Environment.getExternalStorageDirectory(), "Download") }.getOrNull(),
+                    runCatching { File(Environment.getExternalStorageDirectory(), "Telegram/Telegram Documents") }.getOrNull()
                 )
-                for (dir in downloadDirs) {
-                    if (dir.exists() && dir.isDirectory) scanDirectory(dir, results, maxDepth = 2)
+                // Deduplicate directories (DIRECTORY_DOWNLOADS and "Download" are usually the same path)
+                val downloadDirs = rawDirs.distinctBy { dir ->
+                    runCatching { dir.canonicalPath }.getOrElse { dir.absolutePath }
                 }
-                results.sortedByDescending { it.lastModified }
+                for (dir in downloadDirs) {
+                    try {
+                        if (dir.exists() && dir.isDirectory) scanDirectory(dir, results, maxDepth = 2)
+                    } catch (_: Exception) {}
+                }
+                results
+                    .distinctBy { item -> runCatching { item.file.canonicalPath }.getOrElse { item.file.absolutePath } }
+                    .sortedByDescending { it.lastModified }
             }
             _scannedFiles.value = filesList
             _isScanning.value = false
@@ -290,23 +296,25 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     private fun scanDirectory(dir: File, results: MutableList<ScannedFile>, maxDepth: Int) {
         if (maxDepth < 0) return
-        val files = dir.listFiles() ?: return
+        val files = try { dir.listFiles() } catch (_: Exception) { null } ?: return
         for (file in files) {
-            if (file.isDirectory) {
-                scanDirectory(file, results, maxDepth - 1)
-            } else {
-                val name = file.name.lowercase()
-                val type = when {
-                    name.endsWith(".xapk") -> PackageType.XAPK
-                    name.endsWith(".apks") -> PackageType.APKS
-                    name.endsWith(".apkm") -> PackageType.APKM
-                    name.endsWith(".apk") -> PackageType.APK
-                    else -> null
+            try {
+                if (file.isDirectory) {
+                    scanDirectory(file, results, maxDepth - 1)
+                } else {
+                    val name = file.name.lowercase()
+                    val type = when {
+                        name.endsWith(".xapk") -> PackageType.XAPK
+                        name.endsWith(".apks") -> PackageType.APKS
+                        name.endsWith(".apkm") -> PackageType.APKM
+                        name.endsWith(".apk") -> PackageType.APK
+                        else -> null
+                    }
+                    if (type != null) {
+                        results.add(ScannedFile(file, file.name, file.length(), type, file.lastModified()))
+                    }
                 }
-                if (type != null) {
-                    results.add(ScannedFile(file, file.name, file.length(), type, file.lastModified()))
-                }
-            }
+            } catch (_: Exception) {}
         }
     }
 
