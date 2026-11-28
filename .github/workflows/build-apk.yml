@@ -35,7 +35,7 @@ jobs:
       - name: Rename APK for distribution
         run: |
           mkdir -p build_output
-          cp app/build/outputs/apk/release/app-release.apk build_output/Installer-APK-ProMax-v1.3.apk
+          cp app/build/outputs/apk/release/app-release.apk build_output/Installer-APK-ProMax-v1.4.apk
           cp app/build/outputs/apk/debug/app-debug.apk build_output/Installer-APK-ProMax-debug.apk
 
       - name: Upload APK Artifact
@@ -49,19 +49,18 @@ jobs:
         if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master'
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.3
-          name: "Installer APK ProMax v1.3"
+          tag_name: v1.4
+          name: "Installer APK ProMax v1.4"
           body: |
-            ### 🤖 Installer APK ProMax v1.3
+            ### ⚙️ Installer APK ProMax v1.4
 
-            #### 🛠️ Sửa lỗi & Cải tiến trong v1.3:
-            - 🔑 **Ký APK cố định**: Sử dụng keystore cố định để có thể cập nhật đè lên phiên bản cũ (từ v1.3 trở đi) mà không cần gỡ cài đặt.
-            - 🐛 **Sửa lỗi crash quét thư mục**: Khắc phục lỗi trùng lặp đường dẫn Download gây crash ứng dụng.
-            - 📦 **Sửa lỗi không cài được APK**: Loại bỏ API gây crash trên Android 10–13, sửa `openWrite` và xử lý hộp thoại xác nhận cài đặt trực tiếp từ Activity (không bị Android 14+/MIUI chặn).
-            - 🔗 **Cải thiện nhận diện tệp cài đặt**: Bổ sung intent filter cho `INSTALL_PACKAGE` không kèm MIME type và hỗ trợ `file://` cho XAPK/APKS/APKM.
+            #### 🛠️ Sửa lỗi & Cải tiến trong v1.4:
+            - 🐛 **Sửa lỗi `INSTALL_FAILED_ABORTED: User rejected permissions` (mã 3)**: Đổi `SessionParams` sang `USER_ACTION_REQUIRED` để hệ điều hành hiện hộp thoại xác nhận cài đặt đúng chuẩn trên Android 12–15 và MIUI/HyperOS.
+            - 🔑 **Đồng bộ chữ ký cho cả bản Debug và Release**: Cả 2 bản đều ký bằng `release.p12` cố định để có thể cập nhật đè không cần gỡ app (từ v1.3/v1.4 trở đi).
+            - ⚙️ **Đổi icon ứng dụng**: Thay icon sang biểu tượng bánh răng cài đặt.
 
             #### 📥 Cài đặt:
-            Tải `Installer-APK-ProMax-v1.3.apk` bên dưới.
+            Tải `Installer-APK-ProMax-v1.4.apk` bên dưới.
           files: build_output/*.apk
           draft: false
           prerelease: false

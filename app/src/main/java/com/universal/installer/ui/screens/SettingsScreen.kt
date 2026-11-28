@@ -129,7 +129,7 @@ fun SettingsScreen(
                     Spacer(modifier = Modifier.width(12.dp))
                     Column {
                         Text(text = "Installer APK ProMax", fontWeight = FontWeight.Bold)
-                        Text(text = "Phiên bản 1.3 (Build 13)", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(text = "Phiên bản 1.4 (Build 14)", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
                 Divider(modifier = Modifier.padding(vertical = 12.dp))
