@@ -47,6 +47,7 @@ class InstallResultReceiver : BroadcastReceiver() {
                 }
 
                 if (confirmIntent != null) {
+                    confirmIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                     if (isMainActivityActive) {
                         _events.tryEmit(InstallEvent.UserActionRequired(confirmIntent))
                     } else {
@@ -63,6 +64,10 @@ class InstallResultReceiver : BroadcastReceiver() {
 
             PackageInstaller.STATUS_SUCCESS -> {
                 _events.tryEmit(InstallEvent.Success(packageName))
+            }
+
+            PackageInstaller.STATUS_FAILURE_ABORTED -> {
+                _events.tryEmit(InstallEvent.Failure("Cài đặt bị hủy: bạn đã từ chối xác nhận, hộp thoại bị đóng hoặc phiên bị hết thời gian.", status))
             }
 
             PackageInstaller.STATUS_FAILURE_STORAGE -> {
