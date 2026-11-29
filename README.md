@@ -1,8 +1,9 @@
 # Universal Installer for Android 🚀
 
-[![Build Android APK](https://github.com/maptyphu/universal-installer/actions/workflows/build-apk.yml/badge.svg)](https://github.com/maptyphu/universal-installer/actions/workflows/build-apk.yml)
-[![Release](https://img.shields.io/github/v/release/maptyphu/universal-installer?color=blue&logo=github)](https://github.com/maptyphu/universal-installer/releases)
+[![Build Android APK](https://github.com/maptyphu/installer-apk-promax/actions/workflows/build-apk.yml/badge.svg)](https://github.com/maptyphu/installer-apk-promax/actions/workflows/build-apk.yml)
+[![Release](https://img.shields.io/github/v/release/maptyphu/installer-apk-promax?color=blue&logo=github)](https://github.com/maptyphu/installer-apk-promax/releases)
 [![License](https://img.shields.io/badge/License-All_Rights_Reserved-red.svg)](LICENSE)
+[![Tải APK](https://img.shields.io/github/v/release/maptyphu/installer-apk-promax?label=T%E1%BA%A3i%20APK&color=green&logo=android)](https://github.com/maptyphu/installer-apk-promax/releases/latest)
 [![Platform](https://img.shields.io/badge/Platform-Android%208.0%2B-green.svg?logo=android)](https://android.com)
 
 **Universal Installer** là ứng dụng Android mạnh mẽ, cho phép cài đặt tất cả các định dạng gói ứng dụng Android phổ biến hiện nay (`.apk`, `.xapk`, `.apks`, `.apkm`, `.zip`) chỉ với 1 cú chạm.
@@ -33,7 +34,7 @@
 
 ## 📥 Tải xuống & Cài đặt
 
-1. Truy cập mục [**Releases**](https://github.com/maptyphu/universal-installer/releases).
+1. Truy cập mục [**Releases**](https://github.com/maptyphu/installer-apk-promax/releases).
 2. Tải về tệp `Universal-Installer-v1.0.0.apk`.
 3. Cài đặt vào điện thoại hoặc máy tính bảng Android của bạn.
 4. Mở ứng dụng, cấp quyền **Cài đặt ứng dụng không rõ nguồn** và **Quản lý tệp** để sử dụng toàn bộ tính năng.
@@ -43,7 +44,7 @@
 ## 🛠️ Cấu trúc dự án
 
 ```text
-universal-installer/
+installer-apk-promax/
 ├── .github/workflows/
 │   └── build-apk.yml          # GitHub Actions tự động build APK và tạo Release
 ├── app/

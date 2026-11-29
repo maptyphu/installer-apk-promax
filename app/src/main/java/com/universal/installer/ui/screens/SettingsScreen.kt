@@ -29,6 +29,9 @@ fun SettingsScreen(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
+    val appVersion = remember {
+        runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull() ?: ""
+    }
     val hasInstallPermission by viewModel.hasInstallPermission.collectAsState()
     val hasStoragePermission by viewModel.hasStoragePermission.collectAsState()
 
@@ -119,6 +122,42 @@ fun SettingsScreen(
         }
 
         Spacer(modifier = Modifier.height(24.dp))
+        Text("TÙY CHỌN NHÀ PHÁT TRIỂN", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+        Spacer(modifier = Modifier.height(8.dp))
+
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(16.dp),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+        ) {
+            Column(modifier = Modifier.padding(16.dp)) {
+                Text("Nếu cài đặt bị hủy (mã trạng thái 3) trên Xiaomi/MIUI/HyperOS: bật \"Cài đặt qua USB\" và tắt \"Tối ưu hóa MIUI/HyperOS\", sau đó khởi động lại máy.", style = MaterialTheme.typography.bodySmall)
+                Spacer(modifier = Modifier.height(12.dp))
+                OutlinedButton(
+                    onClick = {
+                        val flags = Intent.FLAG_ACTIVITY_NEW_TASK
+                        try {
+                            context.startActivity(Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS).addFlags(flags))
+                        } catch (e: Exception) {
+                            try {
+                                // Chưa bật chế độ nhà phát triển: mở trang thông tin máy (chạm 7 lần vào số phiên bản)
+                                context.startActivity(Intent(Settings.ACTION_DEVICE_INFO_SETTINGS).addFlags(flags))
+                            } catch (e2: Exception) {
+                                context.startActivity(Intent(Settings.ACTION_SETTINGS).addFlags(flags))
+                            }
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(10.dp)
+                ) {
+                    Icon(Icons.Default.OpenInNew, contentDescription = null)
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text("Mở Tùy chọn nhà phát triển")
+                }
+            }
+        }
+
+        Spacer(modifier = Modifier.height(24.dp))
         Text("THÔNG TIN ỨNG DỤNG", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
         Spacer(modifier = Modifier.height(8.dp))
 
@@ -129,7 +168,7 @@ fun SettingsScreen(
                     Spacer(modifier = Modifier.width(12.dp))
                     Column {
                         Text(text = "Installer APK ProMax", fontWeight = FontWeight.Bold)
-                        Text(text = "Phiên bản 1.4 (Build 14)", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(text = "Phiên bản $appVersion", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
                 Divider(modifier = Modifier.padding(vertical = 12.dp))
