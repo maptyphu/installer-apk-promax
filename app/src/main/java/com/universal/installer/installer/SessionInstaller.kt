@@ -27,6 +27,10 @@ sealed class InstallProgress {
 
 class SessionInstaller(private val context: Context) {
 
+    private companion object {
+        const val BUF = 256 * 1024
+    }
+
     fun install(details: PackageDetails, requireUserAction: Boolean = false): Flow<InstallProgress> = flow {
         val packageInstaller = context.packageManager.packageInstaller
 
@@ -56,13 +60,8 @@ class SessionInstaller(private val context: Context) {
                     emit(InstallProgress.Progress(0.2f, "Đang đọc và truyền tệp APK..."))
                     writeSingleApkToSession(details, session)
                 } else {
-                    emit(InstallProgress.Progress(0.2f, "Đang giải nén và nạp các phân đoạn Split APK..."))
+                    emit(InstallProgress.Progress(0.2f, "Đang giải nén Split APK và dữ liệu OBB..."))
                     writeZipSplitsToSession(details, session)
-
-                    if (details.obbs.isNotEmpty()) {
-                        emit(InstallProgress.Progress(0.75f, "Đang sao chép tệp OBB dữ liệu game..."))
-                        extractObbFiles(details)
-                    }
                 }
 
                 emit(InstallProgress.Progress(0.9f, "Đang gửi yêu cầu xác nhận cài đặt..."))
@@ -98,7 +97,7 @@ class SessionInstaller(private val context: Context) {
         context.contentResolver.openInputStream(details.fileUri)?.use { input ->
             val out = session.openWrite("base.apk", 0, sizeBytes)
             try {
-                input.copyTo(out)
+                input.copyTo(out, BUF)
                 session.fsync(out)
             } finally {
                 out.close()
@@ -110,17 +109,23 @@ class SessionInstaller(private val context: Context) {
         val inputStream: InputStream = context.contentResolver.openInputStream(details.fileUri)
             ?: throw IllegalStateException("Không thể mở gói nén")
 
+        val obbDir: File? = if (details.obbs.isNotEmpty() && details.packageName.isNotEmpty()) {
+            File(Environment.getExternalStorageDirectory(), "Android/obb/${details.packageName}").apply { if (!exists()) mkdirs() }
+        } else null
+
         ZipInputStream(inputStream).use { zip ->
             var entry: ZipEntry? = zip.nextEntry
             var index = 0
             while (entry != null) {
                 val name = entry.name
-                if (name.endsWith(".apk", ignoreCase = true)) {
+                if (obbDir != null && name.endsWith(".obb", ignoreCase = true)) {
+                    FileOutputStream(File(obbDir, File(name).name)).use { out -> zip.copyTo(out, BUF) }
+                } else if (name.endsWith(".apk", ignoreCase = true)) {
                     val cleanName = File(name).name.replace("[^a-zA-Z0-9._-]".toRegex(), "_")
                     val entrySize = if (entry.size > 0) entry.size else -1L
                     val out = session.openWrite(cleanName, 0, entrySize)
                     try {
-                        zip.copyTo(out)
+                        zip.copyTo(out, BUF)
                         session.fsync(out)
                     } finally {
                         out.close()
@@ -131,28 +136,6 @@ class SessionInstaller(private val context: Context) {
                 entry = zip.nextEntry
             }
             if (index == 0) throw IllegalStateException("Không có phân đoạn APK nào trong gói")
-        }
-    }
-
-    private fun extractObbFiles(details: PackageDetails) {
-        val packageName = details.packageName
-        if (packageName.isEmpty()) return
-        val obbDir = File(Environment.getExternalStorageDirectory(), "Android/obb/$packageName")
-        if (!obbDir.exists()) obbDir.mkdirs()
-
-        context.contentResolver.openInputStream(details.fileUri)?.use { inputStream ->
-            ZipInputStream(inputStream).use { zip ->
-                var entry: ZipEntry? = zip.nextEntry
-                while (entry != null) {
-                    val name = entry.name
-                    if (name.endsWith(".obb", ignoreCase = true)) {
-                        val targetObbFile = File(obbDir, File(name).name)
-                        FileOutputStream(targetObbFile).use { out -> zip.copyTo(out) }
-                    }
-                    zip.closeEntry()
-                    entry = zip.nextEntry
-                }
-            }
         }
     }
 }

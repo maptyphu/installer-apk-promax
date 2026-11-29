@@ -2,10 +2,10 @@
 
 [![Build Android APK](https://github.com/maptyphu/universal-installer/actions/workflows/build-apk.yml/badge.svg)](https://github.com/maptyphu/universal-installer/actions/workflows/build-apk.yml)
 [![Release](https://img.shields.io/github/v/release/maptyphu/universal-installer?color=blue&logo=github)](https://github.com/maptyphu/universal-installer/releases)
-[![License](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
+[![License](https://img.shields.io/badge/License-All_Rights_Reserved-red.svg)](LICENSE)
 [![Platform](https://img.shields.io/badge/Platform-Android%208.0%2B-green.svg?logo=android)](https://android.com)
 
-**Universal Installer** là ứng dụng Android mã nguồn mở mạnh mẽ, cho phép cài đặt tất cả các định dạng gói ứng dụng Android phổ biến hiện nay (`.apk`, `.xapk`, `.apks`, `.apkm`, `.zip`) chỉ với 1 cú chạm.
+**Universal Installer** là ứng dụng Android mạnh mẽ, cho phép cài đặt tất cả các định dạng gói ứng dụng Android phổ biến hiện nay (`.apk`, `.xapk`, `.apks`, `.apkm`, `.zip`) chỉ với 1 cú chạm.
 
 ---
 
@@ -86,5 +86,6 @@ Tệp APK kết quả sẽ nằm tại: `app/build/outputs/apk/release/app-relea
 
 ## 📄 Bản quyền (License)
 
-Dự án được phát hành theo giấy phép [Apache 2.0 License](LICENSE).
-Mọi đóng góp (Pull Request, Issue) đều được hoan nghênh!
+Copyright © 2026 maptyphu. **Bảo lưu mọi quyền (All Rights Reserved).**
+
+Mã nguồn và ứng dụng thuộc sở hữu độc quyền của tác giả. Không được sao chép, chỉnh sửa, phân phối lại hoặc sử dụng cho mục đích khác khi chưa có sự cho phép bằng văn bản của tác giả. Chi tiết xem tại [LICENSE](LICENSE).

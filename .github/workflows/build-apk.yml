@@ -35,7 +35,7 @@ jobs:
       - name: Rename APK for distribution
         run: |
           mkdir -p build_output
-          cp app/build/outputs/apk/release/app-release.apk build_output/Installer-APK-ProMax-v1.6.apk
+          cp app/build/outputs/apk/release/app-release.apk build_output/Installer-APK-ProMax-v1.7.apk
           cp app/build/outputs/apk/debug/app-debug.apk build_output/Installer-APK-ProMax-debug.apk
 
       - name: Upload APK Artifact
@@ -49,16 +49,20 @@ jobs:
         if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master'
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.6
-          name: "Installer APK ProMax v1.6"
+          tag_name: v1.7
+          name: "Installer APK ProMax v1.7"
           body: |
-            ### ⚙️ Installer APK ProMax v1.6
+            ### ⚙️ Installer APK ProMax v1.7
 
-            #### 🛠️ Sửa lỗi trong v1.6:
-            - 🐛 **`INSTALL_FAILED_ABORTED` (mã 3) trên MIUI/HyperOS**: nếu hệ thống hủy phiên cài ngay lập tức, app tự thử lại với xác nhận người dùng, rồi chuyển sang trình cài đặt hệ thống (APK đơn). Thông báo lỗi có hướng dẫn bật "Cài đặt qua USB".
+            #### 🛠️ Cải tiến trong v1.7:
+            - 📦 **Cài hàng loạt tuần tự**: chờ kết quả thật của từng gói rồi mới cài gói kế, không còn chồng hộp thoại xác nhận.
+            - ⚡ **Nhanh hơn**: bộ đệm sao chép lớn hơn; XAPK có OBB chỉ đọc 1 lần.
+            - 🧭 **Hướng dẫn MIUI/HyperOS**: nút mở thẳng Tùy chọn nhà phát triển khi bị hệ thống chặn.
+            - 🪶 **Gọn hơn**: bản release được rút gọn mã và tài nguyên; tự dọn tệp tạm.
+            - 📄 **Giấy phép**: chuyển sang bản quyền độc quyền (All Rights Reserved).
 
             #### 📥 Cài đặt:
-            Tải `Installer-APK-ProMax-v1.6.apk` bên dưới.
+            Tải `Installer-APK-ProMax-v1.7.apk` bên dưới.
           files: build_output/*.apk
           draft: false
           prerelease: false

@@ -18,7 +18,12 @@ import com.universal.installer.model.PackageType
 import com.universal.installer.parser.PackageArchiveParser
 import com.universal.installer.receiver.InstallEvent
 import com.universal.installer.receiver.InstallResultReceiver
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -88,6 +93,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     init {
         checkPermissions()
         observeInstallEvents()
+        viewModelScope.launch(Dispatchers.IO) {
+            runCatching { File(application.cacheDir, "apk_fallback").deleteRecursively() }
+        }
     }
 
     fun checkPermissions() {
@@ -106,6 +114,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private fun observeInstallEvents() {
         viewModelScope.launch {
             InstallResultReceiver.events.collect { event ->
+                // Trong lúc cài hàng loạt, kết quả được xử lý riêng bởi hàng đợi batch
+                if (_batchState.value.isRunning && event !is InstallEvent.UserActionRequired) return@collect
                 when (event) {
                     is InstallEvent.Success -> {
                         val current = _installState.value
@@ -256,6 +266,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
         viewModelScope.launch {
             val files = _scannedFiles.value.filter { paths.contains(it.file.absolutePath) }
+            lastDetails = null
             _batchState.value = BatchState(total = files.size, isRunning = true)
             val results = mutableListOf<BatchResult>()
 
@@ -293,7 +304,13 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         details: PackageDetails,
         sf: ScannedFile,
         results: MutableList<BatchResult>
-    ) {
+    ) = coroutineScope {
+        // Đăng ký lắng nghe TRƯỚC khi commit để không bỏ lỡ kết quả
+        val outcome = async(start = CoroutineStart.UNDISPATCHED) {
+            withTimeoutOrNull(180_000L) {
+                InstallResultReceiver.events.first { it is InstallEvent.Success || it is InstallEvent.Failure }
+            }
+        }
         var hasError = false
         try {
             installer.install(details).collect { progress ->
@@ -302,11 +319,18 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     results.add(BatchResult(sf.name, false, progress.message))
                 }
             }
-            if (!hasError) {
-                results.add(BatchResult(sf.name, true, "Đã gửi yêu cầu cài đặt"))
-            }
         } catch (e: Exception) {
+            hasError = true
             results.add(BatchResult(sf.name, false, e.localizedMessage ?: "Lỗi"))
+        }
+        if (hasError) {
+            outcome.cancel()
+            return@coroutineScope
+        }
+        when (val ev = outcome.await()) {
+            is InstallEvent.Success -> results.add(BatchResult(sf.name, true, "Cài đặt thành công"))
+            is InstallEvent.Failure -> results.add(BatchResult(sf.name, false, ev.message))
+            else -> results.add(BatchResult(sf.name, false, "Hết thời gian chờ xác nhận"))
         }
     }
 

@@ -1,6 +1,9 @@
 package com.universal.installer.ui.screens
 
+import android.content.Intent
 import android.net.Uri
+import android.provider.Settings
+import androidx.compose.ui.platform.LocalContext
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
@@ -370,6 +373,19 @@ fun ErrorView(message: String, details: String?, onRetry: () -> Unit) {
         if (details != null) {
             Spacer(modifier = Modifier.height(8.dp))
             Text(text = details, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center, modifier = Modifier.padding(horizontal = 24.dp))
+        }
+        if (message.contains("MIUI")) {
+            val ctx = LocalContext.current
+            Spacer(modifier = Modifier.height(16.dp))
+            OutlinedButton(onClick = {
+                try {
+                    ctx.startActivity(Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                } catch (_: Exception) {
+                    ctx.startActivity(Intent(Settings.ACTION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                }
+            }, shape = RoundedCornerShape(14.dp)) {
+                Text("Mở Tùy chọn nhà phát triển")
+            }
         }
         Spacer(modifier = Modifier.height(32.dp))
         Button(onClick = onRetry, shape = RoundedCornerShape(14.dp)) {
