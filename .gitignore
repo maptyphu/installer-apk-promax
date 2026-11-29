@@ -17,3 +17,8 @@ build_output/
 app/build/
 *.apk
 *.aab
+
+# Signing keys - never commit
+*.p12
+*.jks
+*.keystore
