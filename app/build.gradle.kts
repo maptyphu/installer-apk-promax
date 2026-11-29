@@ -21,19 +21,26 @@ android {
         }
     }
 
+    // Keystore được khôi phục từ GitHub Secrets khi build (xem .github/workflows/build-apk.yml).
+    // Không còn lưu keystore hay mật khẩu trong repo.
+    val keystoreFile = file("release.p12")
+    val hasKeystore = keystoreFile.exists()
+
     signingConfigs {
-        create("release") {
-            storeFile = file("release.p12")
-            storeType = "PKCS12"
-            storePassword = "universal_installer_key"
-            keyAlias = "release"
-            keyPassword = "universal_installer_key"
+        if (hasKeystore) {
+            create("release") {
+                storeFile = keystoreFile
+                storeType = "PKCS12"
+                storePassword = System.getenv("KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("KEY_ALIAS") ?: "release"
+                keyPassword = System.getenv("KEY_PASSWORD")
+            }
         }
     }
 
     buildTypes {
         debug {
-            signingConfig = signingConfigs.getByName("release")
+            if (hasKeystore) signingConfig = signingConfigs.getByName("release")
         }
         release {
             isMinifyEnabled = true
@@ -42,7 +49,7 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
-            signingConfig = signingConfigs.getByName("release")
+            if (hasKeystore) signingConfig = signingConfigs.getByName("release")
         }
     }
 
