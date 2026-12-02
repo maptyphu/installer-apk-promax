@@ -51,7 +51,7 @@ jobs:
       - name: Rename APK for distribution
         run: |
           mkdir -p build_output
-          cp app/build/outputs/apk/release/app-release.apk build_output/Installer-APK-ProMax-v1.8.apk
+          cp app/build/outputs/apk/release/app-release.apk build_output/Installer-APK-ProMax-v1.9.apk
 
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
@@ -64,18 +64,16 @@ jobs:
         if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master'
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.8
-          name: "Installer APK ProMax v1.8"
+          tag_name: v1.9
+          name: "Installer APK ProMax v1.9"
           body: |
-            ### ⚙️ Installer APK ProMax v1.8
+            ### ⚙️ Installer APK ProMax v1.9
 
-            #### 🛠️ Thay đổi trong v1.8:
-            - 🆔 **Đổi tên gói cài đặt thành `com.installer.promax`**: đây là ứng dụng riêng, cài song song với bản cũ `com.universal.installer`; cần cấp lại quyền và có thể gỡ bản cũ.
-            - 🧭 **Nút mở Tùy chọn nhà phát triển** trong màn hình Cài đặt & Quyền.
-            - 🔑 Khóa ký được lưu trong GitHub Secrets.
+            #### 🛠️ Sửa lỗi trong v1.9:
+            - 🐛 **Nút "Mở ứng dụng ngay" không hoạt động** sau khi cài xong (Android 11+ ẩn các app khác nếu chưa khai báo `queries`). Đã sửa, và hiện thông báo nếu không mở được.
 
             #### 📥 Cài đặt:
-            Tải `Installer-APK-ProMax-v1.8.apk` bên dưới.
+            Tải `Installer-APK-ProMax-v1.9.apk` bên dưới.
           files: build_output/*.apk
           draft: false
           prerelease: false

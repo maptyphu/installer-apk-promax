@@ -405,10 +405,24 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun openInstalledApp(packageName: String) {
         val app = getApplication<Application>()
-        val launchIntent = app.packageManager.getLaunchIntentForPackage(packageName)
-        if (launchIntent != null) {
-            launchIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            app.startActivity(launchIntent)
+        val pm = app.packageManager
+        var intent = pm.getLaunchIntentForPackage(packageName)
+        if (intent == null) {
+            val query = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER).setPackage(packageName)
+            val info = pm.queryIntentActivities(query, 0).firstOrNull()
+            if (info != null) {
+                intent = Intent(query).setClassName(info.activityInfo.packageName, info.activityInfo.name)
+            }
+        }
+        try {
+            if (intent != null) {
+                intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                app.startActivity(intent)
+            } else {
+                android.widget.Toast.makeText(app, "Ứng dụng này không có màn hình để mở", android.widget.Toast.LENGTH_SHORT).show()
+            }
+        } catch (e: Exception) {
+            android.widget.Toast.makeText(app, "Không mở được ứng dụng: ${e.localizedMessage}", android.widget.Toast.LENGTH_LONG).show()
         }
     }
 }

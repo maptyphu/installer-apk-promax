@@ -10,6 +10,14 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
     <uses-permission android:name="android.permission.DELETE_PACKAGES" />
 
+    <!-- Android 11+: cho phép nhìn thấy các app có icon khởi chạy để nút "Mở ứng dụng" hoạt động -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.LAUNCHER" />
+        </intent>
+    </queries>
+
     <application
         android:name=".UniversalInstallerApp"
         android:allowBackup="true"
