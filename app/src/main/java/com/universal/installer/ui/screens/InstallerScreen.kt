@@ -1,5 +1,6 @@
 package com.universal.installer.ui.screens
 
+import com.universal.installer.ui.openDeveloperOptions
 import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
@@ -377,12 +378,7 @@ fun ErrorView(message: String, details: String?, onRetry: () -> Unit) {
         if (message.contains("MIUI")) {
             val ctx = LocalContext.current
             Spacer(modifier = Modifier.height(16.dp))
-            OutlinedButton(onClick = {
-                try {
-                    ctx.startActivity(Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-                } catch (_: Exception) {
-                    ctx.startActivity(Intent(Settings.ACTION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-                }
+            OutlinedButton(onClick = { openDeveloperOptions(ctx)
             }, shape = RoundedCornerShape(14.dp)) {
                 Text("Mở Tùy chọn nhà phát triển")
             }

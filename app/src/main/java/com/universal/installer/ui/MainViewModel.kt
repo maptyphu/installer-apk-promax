@@ -81,7 +81,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     val batchState: StateFlow<BatchState> = _batchState.asStateFlow()
 
     // Delete after install option
-    private val _deleteAfterInstall = MutableStateFlow(false)
+    private val prefs = application.getSharedPreferences("settings", android.content.Context.MODE_PRIVATE)
+    private val _deleteAfterInstall = MutableStateFlow(prefs.getBoolean("delete_after_install", true))
     val deleteAfterInstall: StateFlow<Boolean> = _deleteAfterInstall.asStateFlow()
 
     private val installer = SessionInstaller(application)
@@ -159,6 +160,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun setDeleteAfterInstall(value: Boolean) {
         _deleteAfterInstall.value = value
+        prefs.edit().putBoolean("delete_after_install", value).apply()
     }
 
     fun handleSelectedUri(uri: Uri) {
@@ -181,7 +183,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         if (currentState !is InstallState.Parsed) return
         val details = currentState.details
         // Track file for auto-delete
-        currentInstallFile = details.fileUri.path?.let { File(it) }
+        currentInstallFile = details.fileUri.takeIf { it.scheme == "file" }?.path?.let { File(it) }
 
         lastDetails = details
         retryStage = 0
@@ -328,7 +330,12 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             return@coroutineScope
         }
         when (val ev = outcome.await()) {
-            is InstallEvent.Success -> results.add(BatchResult(sf.name, true, "Cài đặt thành công"))
+            is InstallEvent.Success -> {
+                results.add(BatchResult(sf.name, true, "Cài đặt thành công"))
+                if (_deleteAfterInstall.value) {
+                    withContext(Dispatchers.IO) { runCatching { sf.file.delete() } }
+                }
+            }
             is InstallEvent.Failure -> results.add(BatchResult(sf.name, false, ev.message))
             else -> results.add(BatchResult(sf.name, false, "Hết thời gian chờ xác nhận"))
         }
@@ -351,30 +358,74 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     // ─── Storage Scanner ─────────────────────────────────────────────
 
+    // ─── Duyệt thư mục ───────────────────────────────────────────────
+    // browseDir == null: chế độ mặc định (quét Download). Khác null: đang duyệt thư mục đó.
+    private val _browseDir = MutableStateFlow<File?>(null)
+    val browseDir: StateFlow<File?> = _browseDir.asStateFlow()
+
+    private val _subFolders = MutableStateFlow<List<File>>(emptyList())
+    val subFolders: StateFlow<List<File>> = _subFolders.asStateFlow()
+
+    fun startBrowse() = openFolder(Environment.getExternalStorageDirectory())
+
+    fun openFolder(dir: File) {
+        _selectedFiles.value = emptySet()
+        _browseDir.value = dir
+        scanStorageFiles()
+    }
+
+    fun browseUp() {
+        val cur = _browseDir.value ?: return
+        val root = Environment.getExternalStorageDirectory()
+        val parent = cur.parentFile
+        val atRoot = runCatching { cur.canonicalPath == root.canonicalPath }.getOrDefault(false)
+        if (atRoot || parent == null) exitBrowse() else openFolder(parent)
+    }
+
+    fun exitBrowse() {
+        _selectedFiles.value = emptySet()
+        _browseDir.value = null
+        _subFolders.value = emptyList()
+        scanStorageFiles()
+    }
+
+    // ─── Storage Scanner ─────────────────────────────────────────────
+
     fun scanStorageFiles() {
         viewModelScope.launch {
             _isScanning.value = true
-            val filesList = withContext(Dispatchers.IO) {
+            val browse = _browseDir.value
+            val (filesList, folders) = withContext(Dispatchers.IO) {
                 val results = mutableListOf<ScannedFile>()
-                val rawDirs = listOfNotNull(
-                    runCatching { Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS) }.getOrNull(),
-                    runCatching { File(Environment.getExternalStorageDirectory(), "Download") }.getOrNull(),
-                    runCatching { File(Environment.getExternalStorageDirectory(), "Telegram/Telegram Documents") }.getOrNull()
-                )
-                // Deduplicate directories (DIRECTORY_DOWNLOADS and "Download" are usually the same path)
-                val downloadDirs = rawDirs.distinctBy { dir ->
-                    runCatching { dir.canonicalPath }.getOrElse { dir.absolutePath }
+                var dirs: List<File> = emptyList()
+                if (browse != null) {
+                    dirs = (runCatching { browse.listFiles() }.getOrNull() ?: emptyArray())
+                        .filter { it.isDirectory && !it.name.startsWith(".") }
+                        .sortedBy { it.name.lowercase() }
+                    runCatching { scanDirectory(browse, results, maxDepth = 0) }
+                } else {
+                    val rawDirs = listOfNotNull(
+                        runCatching { Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS) }.getOrNull(),
+                        runCatching { File(Environment.getExternalStorageDirectory(), "Download") }.getOrNull(),
+                        runCatching { File(Environment.getExternalStorageDirectory(), "Telegram/Telegram Documents") }.getOrNull()
+                    )
+                    // Deduplicate directories (DIRECTORY_DOWNLOADS and "Download" are usually the same path)
+                    val downloadDirs = rawDirs.distinctBy { dir ->
+                        runCatching { dir.canonicalPath }.getOrElse { dir.absolutePath }
+                    }
+                    for (dir in downloadDirs) {
+                        try {
+                            if (dir.exists() && dir.isDirectory) scanDirectory(dir, results, maxDepth = 2)
+                        } catch (_: Exception) {}
+                    }
                 }
-                for (dir in downloadDirs) {
-                    try {
-                        if (dir.exists() && dir.isDirectory) scanDirectory(dir, results, maxDepth = 2)
-                    } catch (_: Exception) {}
-                }
-                results
+                val sorted = results
                     .distinctBy { item -> runCatching { item.file.canonicalPath }.getOrElse { item.file.absolutePath } }
                     .sortedByDescending { it.lastModified }
+                sorted to dirs
             }
             _scannedFiles.value = filesList
+            _subFolders.value = folders
             _isScanning.value = false
         }
     }

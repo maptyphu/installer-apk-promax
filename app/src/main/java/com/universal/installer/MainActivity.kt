@@ -40,6 +40,11 @@ class MainActivity : ComponentActivity() {
         ActivityResultContracts.StartActivityForResult()
     ) { viewModel.checkPermissions() }
 
+    // Android 10 trở xuống: xin quyền đọc bộ nhớ
+    private val legacyStorageLauncher = registerForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { viewModel.checkPermissions() }
+
     // Launcher to request unknown sources permission
     private val installSourceLauncher = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult()
@@ -95,6 +100,7 @@ class MainActivity : ComponentActivity() {
                         Screen.FILES -> FileExplorerScreen(
                             viewModel = viewModel,
                             onSelectFile = { currentScreen = Screen.INSTALLER },
+                            onRequestStoragePermission = { requestStoragePermission() },
                             modifier = Modifier.padding(innerPadding)
                         )
                         Screen.SETTINGS -> SettingsScreen(
@@ -163,6 +169,8 @@ class MainActivity : ComponentActivity() {
                 data = Uri.parse("package:$packageName")
             }
             manageStorageLauncher.launch(intent)
+        } else {
+            legacyStorageLauncher.launch(android.Manifest.permission.READ_EXTERNAL_STORAGE)
         }
     }
 }
