@@ -51,7 +51,7 @@ jobs:
       - name: Rename APK for distribution
         run: |
           mkdir -p build_output
-          cp app/build/outputs/apk/release/app-release.apk build_output/Installer-APK-ProMax-v2.0.apk
+          cp app/build/outputs/apk/release/app-release.apk build_output/Installer-APK-ProMax-v2.1.apk
 
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
@@ -64,19 +64,16 @@ jobs:
         if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master'
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v2.0
-          name: "Installer APK ProMax v2.0"
+          tag_name: v2.1
+          name: "Installer APK ProMax v2.1"
           body: |
-            ### ⚙️ Installer APK ProMax v2.0
+            ### ⚙️ Installer APK ProMax v2.1
 
-            #### 🛠️ Thay đổi trong v2.0:
-            - 📂 **Duyệt thư mục**: ngoài mục Download mặc định, có thể duyệt bất kỳ thư mục nào trong bộ nhớ để tìm gói cài đặt.
-            - 🔒 **Báo thiếu quyền**: tab Tệp tải về hiện thông báo và nút cấp quyền khi chưa được phép đọc tệp.
-            - 🧭 **Tùy chọn nhà phát triển lên đầu** tab Cài đặt & Quyền; nếu chưa bật chế độ nhà phát triển thì mở trang Thông tin điện thoại để bật.
-            - 🗑️ **Xóa tệp sau khi cài** được tick sẵn, nhớ lựa chọn, và chỉ xóa khi cài thành công (kể cả cài hàng loạt).
+            #### 🛠️ Sửa lỗi trong v2.1:
+            - 🐛 **Ứng dụng xuất hiện khi mở ảnh, video và các tệp không liên quan**: bộ lọc nhận tệp khai báo sai nên khớp với mọi loại tệp. Đã sửa, chỉ còn nhận APK, XAPK, APKS, APKM (và ZIP/dữ liệu nhị phân dùng cho gói cài đặt).
 
             #### 📥 Cài đặt:
-            Tải `Installer-APK-ProMax-v2.0.apk` bên dưới.
+            Tải `Installer-APK-ProMax-v2.1.apk` bên dưới.
           files: build_output/*.apk
           draft: false
           prerelease: false

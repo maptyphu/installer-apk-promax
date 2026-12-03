@@ -77,53 +77,54 @@
                 <data android:scheme="file" android:mimeType="application/vnd.android.package-archive" />
             </intent-filter>
 
-            <!-- Wildcard patterns for APK, XAPK, APKS, APKM -->
+
+
+
+
+
+            <!-- Tệp .apk/.xapk/.apks/.apkm theo đuôi tên (chỉ file://). Phải khai báo host thì pathPattern mới có hiệu lực. -->
             <intent-filter android:priority="999">
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="content" android:mimeType="*/*" android:pathPattern=".*\\.apk" />
-                <data android:scheme="file" android:mimeType="*/*" android:pathPattern=".*\\.apk" />
+                <data android:scheme="file" />
+                <data android:host="*" />
+                <data android:pathPattern=".*\\.apk" />
+                <data android:pathPattern=".*\\..*\\.apk" />
+                <data android:pathPattern=".*\\..*\\..*\\.apk" />
+                <data android:pathPattern=".*\\.xapk" />
+                <data android:pathPattern=".*\\..*\\.xapk" />
+                <data android:pathPattern=".*\\.apks" />
+                <data android:pathPattern=".*\\..*\\.apks" />
+                <data android:pathPattern=".*\\.apkm" />
+                <data android:pathPattern=".*\\..*\\.apkm" />
             </intent-filter>
 
             <intent-filter android:priority="999">
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="content" android:mimeType="*/*" android:pathPattern=".*\\..*\\.apk" />
-                <data android:scheme="file" android:mimeType="*/*" android:pathPattern=".*\\..*\\.apk" />
+                <data android:scheme="file" />
+                <data android:host="*" />
+                <data android:mimeType="*/*" />
+                <data android:pathPattern=".*\\.apk" />
+                <data android:pathPattern=".*\\..*\\.apk" />
+                <data android:pathPattern=".*\\..*\\..*\\.apk" />
+                <data android:pathPattern=".*\\.xapk" />
+                <data android:pathPattern=".*\\..*\\.xapk" />
+                <data android:pathPattern=".*\\.apks" />
+                <data android:pathPattern=".*\\..*\\.apks" />
+                <data android:pathPattern=".*\\.apkm" />
+                <data android:pathPattern=".*\\..*\\.apkm" />
             </intent-filter>
 
             <intent-filter android:priority="999">
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="content" android:mimeType="*/*" android:pathPattern=".*\\..*\\..*\\.apk" />
-                <data android:scheme="file" android:mimeType="*/*" android:pathPattern=".*\\..*\\..*\\.apk" />
-            </intent-filter>
-
-            <intent-filter android:priority="999">
-                <action android:name="android.intent.action.VIEW" />
-                <category android:name="android.intent.category.DEFAULT" />
-                <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="content" android:mimeType="*/*" android:pathPattern=".*\\.xapk" />
-                <data android:scheme="file" android:mimeType="*/*" android:pathPattern=".*\\.xapk" />
-            </intent-filter>
-
-            <intent-filter android:priority="999">
-                <action android:name="android.intent.action.VIEW" />
-                <category android:name="android.intent.category.DEFAULT" />
-                <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="content" android:mimeType="*/*" android:pathPattern=".*\\.apks" />
-                <data android:scheme="file" android:mimeType="*/*" android:pathPattern=".*\\.apks" />
-            </intent-filter>
-
-            <intent-filter android:priority="999">
-                <action android:name="android.intent.action.VIEW" />
-                <category android:name="android.intent.category.DEFAULT" />
-                <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="content" android:mimeType="*/*" android:pathPattern=".*\\.apkm" />
-                <data android:scheme="file" android:mimeType="*/*" android:pathPattern=".*\\.apkm" />
+                <data android:scheme="content" />
+                <data android:scheme="file" />
+                <data android:mimeType="application/xapk-package-archive" />
             </intent-filter>
 
             <!-- octet-stream / zip fallback -->
