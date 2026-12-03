@@ -32,6 +32,7 @@ import java.util.Locale
 fun FileExplorerScreen(
     viewModel: MainViewModel,
     onSelectFile: () -> Unit,
+    onRequestStoragePermission: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val scannedFiles by viewModel.scannedFiles.collectAsState()
@@ -39,10 +40,15 @@ fun FileExplorerScreen(
     val selectedFiles by viewModel.selectedFiles.collectAsState()
     val batchState by viewModel.batchState.collectAsState()
     val deleteAfterInstall by viewModel.deleteAfterInstall.collectAsState()
+    val hasStoragePermission by viewModel.hasStoragePermission.collectAsState()
+    val browseDir by viewModel.browseDir.collectAsState()
+    val subFolders by viewModel.subFolders.collectAsState()
+    val rootPath = remember { android.os.Environment.getExternalStorageDirectory().absolutePath }
 
     var showBatchDeleteConfirm by remember { mutableStateOf(false) }
 
-    LaunchedEffect(Unit) { viewModel.scanStorageFiles() }
+    LaunchedEffect(Unit) { viewModel.checkPermissions() }
+    LaunchedEffect(hasStoragePermission) { if (hasStoragePermission) viewModel.scanStorageFiles() }
 
     // Batch result dialog
     if (batchState.isDone) {
@@ -123,6 +129,44 @@ fun FileExplorerScreen(
             }
         }
 
+        // Chọn vị trí: Download (mặc định) hoặc duyệt thư mục bất kỳ
+        if (hasStoragePermission) {
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                FilterChip(
+                    selected = browseDir == null,
+                    onClick = { viewModel.exitBrowse() },
+                    label = { Text("Download") },
+                    leadingIcon = { Icon(Icons.Default.Download, contentDescription = null, modifier = Modifier.size(18.dp)) }
+                )
+                FilterChip(
+                    selected = browseDir != null,
+                    onClick = { if (browseDir == null) viewModel.startBrowse() },
+                    label = { Text("Duyệt thư mục") },
+                    leadingIcon = { Icon(Icons.Default.Folder, contentDescription = null, modifier = Modifier.size(18.dp)) }
+                )
+            }
+            browseDir?.let { dir ->
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    IconButton(onClick = { viewModel.browseUp() }) {
+                        Icon(Icons.Default.ArrowBack, contentDescription = "Lên thư mục cha")
+                    }
+                    Text(
+                        text = "Bộ nhớ trong" + dir.absolutePath.removePrefix(rootPath),
+                        style = MaterialTheme.typography.bodySmall,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
+        }
+
         // Delete-after-install toggle (always visible)
         Row(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp).clickable { viewModel.setDeleteAfterInstall(!deleteAfterInstall) },
@@ -146,7 +190,25 @@ fun FileExplorerScreen(
             )
         }
 
-        if (isScanning) {
+        if (!hasStoragePermission) {
+            Box(modifier = Modifier.fillMaxSize().weight(1f).padding(24.dp), contentAlignment = Alignment.Center) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Icon(Icons.Default.Lock, contentDescription = null, modifier = Modifier.size(64.dp), tint = MaterialTheme.colorScheme.error)
+                    Spacer(modifier = Modifier.height(16.dp))
+                    Text("Chưa cấp quyền đọc tệp", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Text(
+                        "Cần quyền truy cập bộ nhớ để quét và hiển thị các tệp cài đặt (.apk, .xapk, .apks, .apkm).",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Spacer(modifier = Modifier.height(20.dp))
+                    Button(onClick = onRequestStoragePermission, shape = RoundedCornerShape(14.dp)) {
+                        Text("Cấp quyền truy cập tệp")
+                    }
+                }
+            }
+        } else if (isScanning) {
             Box(modifier = Modifier.fillMaxSize().weight(1f), contentAlignment = Alignment.Center) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     CircularProgressIndicator()
@@ -154,16 +216,19 @@ fun FileExplorerScreen(
                     Text("Đang quét bộ nhớ...")
                 }
             }
-        } else if (scannedFiles.isEmpty()) {
+        } else if (scannedFiles.isEmpty() && subFolders.isEmpty()) {
             Box(modifier = Modifier.fillMaxSize().weight(1f), contentAlignment = Alignment.Center) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Icon(Icons.Default.FolderOff, contentDescription = null, modifier = Modifier.size(64.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
                     Spacer(modifier = Modifier.height(16.dp))
-                    Text("Không tìm thấy tệp cài đặt nào trong thư mục Download", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(if (browseDir == null) "Không tìm thấy tệp cài đặt nào trong thư mục Download" else "Thư mục này trống hoặc không có gói cài đặt", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
         } else {
             LazyColumn(modifier = Modifier.fillMaxSize().weight(1f).padding(horizontal = 16.dp)) {
+                items(subFolders, key = { "dir:" + it.absolutePath }) { dir ->
+                    FolderItem(dir = dir, onClick = { viewModel.openFolder(dir) })
+                }
                 items(scannedFiles, key = { it.file.absolutePath }) { item ->
                     val isSelected = selectedFiles.contains(item.file.absolutePath)
                     ScannedFileItem(
@@ -316,4 +381,19 @@ fun BatchResultDialog(batchState: BatchState, onDismiss: () -> Unit) {
             TextButton(onClick = onDismiss) { Text("Đóng") }
         }
     )
+}
+
+@Composable
+fun FolderItem(dir: java.io.File, onClick: () -> Unit) {
+    Card(
+        modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp).clickable { onClick() },
+        shape = RoundedCornerShape(14.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+    ) {
+        Row(modifier = Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Default.Folder, contentDescription = null, tint = MaterialTheme.colorScheme.secondary, modifier = Modifier.size(32.dp))
+            Spacer(modifier = Modifier.width(12.dp))
+            Text(text = dir.name, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+    }
 }
