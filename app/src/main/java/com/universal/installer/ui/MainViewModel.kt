@@ -360,17 +360,29 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     // ─── Duyệt thư mục ───────────────────────────────────────────────
     // browseDir == null: chế độ mặc định (quét Download). Khác null: đang duyệt thư mục đó.
-    private val _browseDir = MutableStateFlow<File?>(null)
+    private val _browseDir = MutableStateFlow<File?>(restoreBrowseDir())
     val browseDir: StateFlow<File?> = _browseDir.asStateFlow()
 
     private val _subFolders = MutableStateFlow<List<File>>(emptyList())
     val subFolders: StateFlow<List<File>> = _subFolders.asStateFlow()
 
-    fun startBrowse() = openFolder(Environment.getExternalStorageDirectory())
+    // Nhớ thư mục đã duyệt lần trước (kể cả sau khi đóng app) để mở lại đúng chỗ đó
+    private fun savedBrowsePath(): String? = prefs.getString("last_browse_dir", null)
+
+    private fun restoreBrowseDir(): File? {
+        if (!prefs.getBoolean("browse_mode", false)) return null
+        return savedBrowsePath()?.let { File(it) }?.takeIf { it.isDirectory }
+    }
+
+    fun startBrowse() {
+        val last = savedBrowsePath()?.let { File(it) }?.takeIf { it.isDirectory }
+        openFolder(last ?: Environment.getExternalStorageDirectory())
+    }
 
     fun openFolder(dir: File) {
         _selectedFiles.value = emptySet()
         _browseDir.value = dir
+        prefs.edit().putBoolean("browse_mode", true).putString("last_browse_dir", dir.absolutePath).apply()
         scanStorageFiles()
     }
 
@@ -383,6 +395,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun exitBrowse() {
+        prefs.edit().putBoolean("browse_mode", false).apply()
         _selectedFiles.value = emptySet()
         _browseDir.value = null
         _subFolders.value = emptyList()

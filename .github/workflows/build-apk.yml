@@ -51,7 +51,7 @@ jobs:
       - name: Rename APK for distribution
         run: |
           mkdir -p build_output
-          cp app/build/outputs/apk/release/app-release.apk build_output/Installer-APK-ProMax-v2.1.apk
+          cp app/build/outputs/apk/release/app-release.apk build_output/Installer-APK-ProMax-v2.2.apk
 
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
@@ -64,16 +64,18 @@ jobs:
         if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master'
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v2.1
-          name: "Installer APK ProMax v2.1"
+          tag_name: v2.2
+          name: "Installer APK ProMax v2.2"
           body: |
-            ### ⚙️ Installer APK ProMax v2.1
+            ### ⚙️ Installer APK ProMax v2.2
 
-            #### 🛠️ Sửa lỗi trong v2.1:
-            - 🐛 **Ứng dụng xuất hiện khi mở ảnh, video và các tệp không liên quan**: bộ lọc nhận tệp khai báo sai nên khớp với mọi loại tệp. Đã sửa, chỉ còn nhận APK, XAPK, APKS, APKM (và ZIP/dữ liệu nhị phân dùng cho gói cài đặt).
+            #### 🛠️ Thay đổi trong v2.2:
+            - 🐛 **Mở .apkm/.apks/.xapk từ trình quản lý file** (Xiaomi, Files by Google): nhận tệp theo đuôi tên cho cả `content://`, hỗ trợ tên tệp có nhiều dấu chấm và thêm các kiểu MIME thường dùng.
+            - 📂 **Nhớ thư mục đã duyệt**: mở lại tab Tệp tải về sẽ vào đúng thư mục lần trước, kể cả sau khi đóng app.
+            - 🗑️ **Hỏi xác nhận trước khi xóa** từng tệp.
 
             #### 📥 Cài đặt:
-            Tải `Installer-APK-ProMax-v2.1.apk` bên dưới.
+            Tải `Installer-APK-ProMax-v2.2.apk` bên dưới.
           files: build_output/*.apk
           draft: false
           prerelease: false
