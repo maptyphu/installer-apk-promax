@@ -46,6 +46,7 @@ fun FileExplorerScreen(
     val rootPath = remember { android.os.Environment.getExternalStorageDirectory().absolutePath }
 
     var showBatchDeleteConfirm by remember { mutableStateOf(false) }
+    var fileToDelete by remember { mutableStateOf<ScannedFile?>(null) }
 
     LaunchedEffect(Unit) { viewModel.checkPermissions() }
     LaunchedEffect(hasStoragePermission) { if (hasStoragePermission) viewModel.scanStorageFiles() }
@@ -53,6 +54,23 @@ fun FileExplorerScreen(
     // Batch result dialog
     if (batchState.isDone) {
         BatchResultDialog(batchState = batchState, onDismiss = { viewModel.deleteBatchDone() })
+    }
+
+    // Xác nhận xóa một tệp
+    fileToDelete?.let { target ->
+        AlertDialog(
+            onDismissRequest = { fileToDelete = null },
+            title = { Text("Xóa tệp này?") },
+            text = { Text("${target.name}\n\nTệp sẽ bị xóa vĩnh viễn khỏi bộ nhớ máy.") },
+            confirmButton = {
+                TextButton(onClick = {
+                    target.file.delete()
+                    fileToDelete = null
+                    viewModel.scanStorageFiles()
+                }) { Text("Xóa", color = MaterialTheme.colorScheme.error) }
+            },
+            dismissButton = { TextButton(onClick = { fileToDelete = null }) { Text("Hủy") } }
+        )
     }
 
     // Batch delete confirm
@@ -248,10 +266,7 @@ fun FileExplorerScreen(
                             viewModel.handleSelectedUri(Uri.fromFile(item.file))
                             onSelectFile()
                         },
-                        onDeleteClick = {
-                            item.file.delete()
-                            viewModel.scanStorageFiles()
-                        }
+                        onDeleteClick = { fileToDelete = item }
                     )
                 }
             }
