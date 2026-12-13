@@ -12,6 +12,8 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.universal.installer.installer.InstallProgress
 import com.universal.installer.installer.SessionInstaller
+import com.universal.installer.shizuku.ShizukuInstaller
+import rikka.shizuku.Shizuku
 import com.universal.installer.model.InstallState
 import com.universal.installer.model.PackageDetails
 import com.universal.installer.model.PackageType
@@ -85,7 +87,18 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val _deleteAfterInstall = MutableStateFlow(prefs.getBoolean("delete_after_install", true))
     val deleteAfterInstall: StateFlow<Boolean> = _deleteAfterInstall.asStateFlow()
 
+    // Shizuku status & preference
+    private val _isShizukuRunning = MutableStateFlow(false)
+    val isShizukuRunning: StateFlow<Boolean> = _isShizukuRunning.asStateFlow()
+
+    private val _hasShizukuPermission = MutableStateFlow(false)
+    val hasShizukuPermission: StateFlow<Boolean> = _hasShizukuPermission.asStateFlow()
+
+    private val _useShizuku = MutableStateFlow(prefs.getBoolean("use_shizuku", true))
+    val useShizuku: StateFlow<Boolean> = _useShizuku.asStateFlow()
+
     private val installer = SessionInstaller(application)
+    private val shizukuInstaller = ShizukuInstaller(application)
     private var currentInstallFile: File? = null
     private var lastDetails: PackageDetails? = null
     private var lastCommitMs: Long = 0L
@@ -93,9 +106,33 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     init {
         checkPermissions()
+        checkShizukuStatus()
         observeInstallEvents()
         viewModelScope.launch(Dispatchers.IO) {
             runCatching { File(application.cacheDir, "apk_fallback").deleteRecursively() }
+            runCatching {
+                application.cacheDir.listFiles { f -> f.isDirectory && f.name.startsWith("shizuku_stage_") }
+                    ?.forEach { it.deleteRecursively() }
+            }
+        }
+    }
+
+    fun checkShizukuStatus() {
+        _isShizukuRunning.value = ShizukuInstaller.isAvailable()
+        _hasShizukuPermission.value = ShizukuInstaller.hasPermission()
+    }
+
+    fun setUseShizuku(value: Boolean) {
+        _useShizuku.value = value
+        prefs.edit().putBoolean("use_shizuku", value).apply()
+    }
+
+    fun requestShizukuPermission() {
+        if (!ShizukuInstaller.isAvailable()) return
+        runCatching {
+            if (!Shizuku.isPreV11()) {
+                Shizuku.requestPermission(1001)
+            }
         }
     }
 
@@ -145,7 +182,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                             retryStage = 2
                             launchSystemInstaller(details)
                         } else {
-                            val hint = if (quickAbort) "\nROM (MIUI/HyperOS) đang chặn cài đặt theo phiên. Hãy bật 'Cài đặt qua USB' và tắt 'Tối ưu hóa MIUI/HyperOS' trong Tùy chọn nhà phát triển." else ""
+                            val hint = if (quickAbort) "\nROM (iQOO OriginOS / Xiaomi MIUI) đang chặn cài đặt theo phiên. Trên iQOO hãy bật Shizuku và cấp quyền trong Cài đặt; trên Xiaomi hãy bật 'Cài đặt qua USB' và tắt 'Tối ưu hóa MIUI/HyperOS'." else ""
                             _installState.value = InstallState.Error(
                                 message = event.message + hint,
                                 details = "Mã trạng thái: ${event.status}"
@@ -195,13 +232,30 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             lastCommitMs = 0L
             _installState.value = InstallState.Installing(0.1f, "Đang khởi chạy phiên cài đặt...")
-            installer.install(details, requireUserAction).collect { progress ->
+            val useShizukuNow = _useShizuku.value && ShizukuInstaller.isReady()
+            val flow = if (useShizukuNow) {
+                shizukuInstaller.install(details)
+            } else {
+                installer.install(details, requireUserAction)
+            }
+            flow.collect { progress ->
                 when (progress) {
                     is InstallProgress.Progress -> {
                         if (progress.percentage >= 1.0f) lastCommitMs = System.currentTimeMillis()
                         _installState.value = InstallState.Installing(progress.percentage, progress.statusMessage)
                     }
                     is InstallProgress.SessionCreated -> { /* session started */ }
+                    is InstallProgress.Completed -> {
+                        val pkg = progress.packageName.ifEmpty { details.packageName }
+                        _installState.value = InstallState.Success(
+                            packageName = pkg,
+                            appName = details.appName
+                        )
+                        if (_deleteAfterInstall.value) {
+                            currentInstallFile?.let { f -> if (f.exists()) f.delete() }
+                            scanStorageFiles()
+                        }
+                    }
                     is InstallProgress.Error ->
                         _installState.value = InstallState.Error(progress.message)
                 }
@@ -307,6 +361,36 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         sf: ScannedFile,
         results: MutableList<BatchResult>
     ) = coroutineScope {
+        if (_useShizuku.value && ShizukuInstaller.isReady()) {
+            var completed = false
+            var hasError = false
+            try {
+                shizukuInstaller.install(details).collect { progress ->
+                    when (progress) {
+                        is InstallProgress.Completed -> {
+                            completed = true
+                            results.add(BatchResult(sf.name, true, "Cài đặt thành công (Shizuku)"))
+                            if (_deleteAfterInstall.value) {
+                                withContext(Dispatchers.IO) { runCatching { sf.file.delete() } }
+                            }
+                        }
+                        is InstallProgress.Error -> {
+                            hasError = true
+                            results.add(BatchResult(sf.name, false, progress.message))
+                        }
+                        else -> {}
+                    }
+                }
+            } catch (e: Exception) {
+                hasError = true
+                results.add(BatchResult(sf.name, false, e.localizedMessage ?: "Lỗi"))
+            }
+            if (!completed && !hasError) {
+                results.add(BatchResult(sf.name, false, "Không nhận được kết quả từ Shizuku"))
+            }
+            return@coroutineScope
+        }
+
         // Đăng ký lắng nghe TRƯỚC khi commit để không bỏ lỡ kết quả
         val outcome = async(start = CoroutineStart.UNDISPATCHED) {
             withTimeoutOrNull(180_000L) {

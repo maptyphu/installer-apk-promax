@@ -200,6 +200,10 @@
             android:name=".receiver.InstallResultReceiver"
             android:exported="true" />
 
+        <service
+            android:name=".shizuku.ShizukuUserService"
+            android:exported="false" />
+
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileprovider"

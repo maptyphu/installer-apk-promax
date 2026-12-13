@@ -35,6 +35,9 @@ fun SettingsScreen(
     }
     val hasInstallPermission by viewModel.hasInstallPermission.collectAsState()
     val hasStoragePermission by viewModel.hasStoragePermission.collectAsState()
+    val isShizukuRunning by viewModel.isShizukuRunning.collectAsState()
+    val hasShizukuPermission by viewModel.hasShizukuPermission.collectAsState()
+    val useShizuku by viewModel.useShizuku.collectAsState()
 
     // Auto-request permissions on first display
     LaunchedEffect(hasInstallPermission, hasStoragePermission) {
@@ -93,6 +96,64 @@ fun SettingsScreen(
             icon = Icons.Default.SdStorage,
             onClick = { if (!hasStoragePermission) onRequestStoragePermission() }
         )
+
+        Spacer(modifier = Modifier.height(24.dp))
+        Text("CHẾ ĐỘ SHIZUKU (KHUYÊN DÙNG CHO iQOO / MIUI)", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+        Spacer(modifier = Modifier.height(8.dp))
+
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(16.dp),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+        ) {
+            Column(modifier = Modifier.padding(16.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.AdminPanelSettings,
+                        contentDescription = null,
+                        tint = if (isShizukuRunning && hasShizukuPermission && useShizuku)
+                            MaterialTheme.colorScheme.primary
+                        else MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(32.dp)
+                    )
+                    Spacer(modifier = Modifier.width(12.dp))
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text("Cài đặt qua Shizuku", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
+                        val statusText = when {
+                            !isShizukuRunning -> "Shizuku chưa chạy (hãy bật Shizuku bằng Gỡ lỗi không dây)"
+                            !hasShizukuPermission -> "Shizuku đang chạy – chạm 'Cấp quyền' để kích hoạt"
+                            useShizuku -> "Đang bật ✓ (bỏ qua trình cài đặt gốc iQOO/MIUI)"
+                            else -> "Đã cấp quyền (đang tắt thủ công)"
+                        }
+                        Text(
+                            text = statusText,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = if (isShizukuRunning && hasShizukuPermission && useShizuku)
+                                MaterialTheme.colorScheme.primary
+                            else MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    Switch(
+                        checked = useShizuku,
+                        onCheckedChange = { viewModel.setUseShizuku(it) }
+                    )
+                }
+
+                if (isShizukuRunning && !hasShizukuPermission) {
+                    Spacer(modifier = Modifier.height(12.dp))
+                    Button(
+                        onClick = { viewModel.requestShizukuPermission() },
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(10.dp)
+                    ) {
+                        Text("Cấp quyền Shizuku")
+                    }
+                }
+            }
+        }
 
         Spacer(modifier = Modifier.height(24.dp))
 

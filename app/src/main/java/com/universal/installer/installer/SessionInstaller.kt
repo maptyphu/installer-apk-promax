@@ -22,6 +22,7 @@ import java.util.zip.ZipInputStream
 sealed class InstallProgress {
     data class Progress(val percentage: Float, val statusMessage: String) : InstallProgress()
     data class SessionCreated(val sessionId: Int) : InstallProgress()
+    data class Completed(val packageName: String) : InstallProgress()
     data class Error(val message: String) : InstallProgress()
 }
 
