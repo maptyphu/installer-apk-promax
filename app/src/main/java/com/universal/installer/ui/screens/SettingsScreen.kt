@@ -96,6 +96,27 @@ fun SettingsScreen(
 
         Spacer(modifier = Modifier.height(24.dp))
 
+        Text("HƯỚNG DẪN iQOO / vivo", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+        Spacer(modifier = Modifier.height(8.dp))
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(16.dp),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.tertiaryContainer)
+        ) {
+            Column(modifier = Modifier.padding(16.dp)) {
+                Text(
+                    "Nếu chạm vào tệp .apk mà máy mở thẳng trình cài đặt gốc, hãy dùng một trong các cách:\n" +
+                        "1️⃣ Giữ tệp → Chia sẻ → chọn Installer APK ProMax.\n" +
+                        "2️⃣ Mở ứng dụng này → tab \"Tệp tải về\" → chọn tệp.\n" +
+                        "Hộp thoại xác nhận cuối cùng vẫn là của hệ thống.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onTertiaryContainer
+                )
+            }
+        }
+
+        Spacer(modifier = Modifier.height(24.dp))
+
         // MIUI Fix Guide
         Text("HƯỚNG DẪN MIUI / HyperOS", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
         Spacer(modifier = Modifier.height(8.dp))

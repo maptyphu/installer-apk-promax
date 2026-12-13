@@ -140,15 +140,13 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                             // Bị hủy ngay lập tức (không có thao tác người dùng): thử lại với USER_ACTION_REQUIRED
                             retryStage = 1
                             runInstall(details!!, requireUserAction = true)
-                        } else if (quickAbort && retryStage == 1 && details!!.type == PackageType.APK) {
-                            // Trình cài đặt theo phiên bị ROM chặn: chuyển sang trình cài đặt hệ thống
-                            retryStage = 2
-                            launchSystemInstaller(details)
                         } else {
-                            val hint = if (quickAbort) "\nROM (MIUI/HyperOS) đang chặn cài đặt theo phiên. Hãy bật 'Cài đặt qua USB' và tắt 'Tối ưu hóa MIUI/HyperOS' trong Tùy chọn nhà phát triển." else ""
+                            // Không tự chuyển sang trình cài đặt của máy: chỉ mở khi người dùng bấm nút
+                            val hint = if (quickAbort) "\nROM của máy đang chặn cài đặt theo phiên. Xiaomi: bật 'Cài đặt qua USB' và tắt 'Tối ưu hóa MIUI/HyperOS'. iQOO không có tùy chọn này." else ""
                             _installState.value = InstallState.Error(
                                 message = event.message + hint,
-                                details = "Mã trạng thái: ${event.status}"
+                                details = "Mã trạng thái: ${event.status}",
+                                canUseSystemInstaller = quickAbort && details?.type == PackageType.APK
                             )
                         }
                     }
@@ -207,6 +205,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 }
             }
         }
+    }
+
+    fun openWithSystemInstaller() {
+        lastDetails?.let { launchSystemInstaller(it) }
     }
 
     private fun launchSystemInstaller(details: PackageDetails) {

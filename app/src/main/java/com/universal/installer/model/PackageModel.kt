@@ -46,5 +46,10 @@ sealed class InstallState {
     data class Parsed(val details: PackageDetails) : InstallState()
     data class Installing(val progress: Float = 0f, val currentStep: String = "Đang cài đặt...") : InstallState()
     data class Success(val packageName: String, val appName: String) : InstallState()
-    data class Error(val message: String, val details: String? = null) : InstallState()
+    data class Error(
+        val message: String,
+        val details: String? = null,
+        // true: phiên cài đặt bị ROM hủy, người dùng có thể tự chọn mở trình cài đặt hệ thống
+        val canUseSystemInstaller: Boolean = false
+    ) : InstallState()
 }

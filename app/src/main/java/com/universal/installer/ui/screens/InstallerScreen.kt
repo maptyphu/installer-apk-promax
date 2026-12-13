@@ -97,7 +97,10 @@ fun InstallerScreen(
             is InstallState.Error -> ErrorView(
                 message = state.message,
                 details = state.details,
-                onRetry = { viewModel.resetState() }
+                onRetry = { viewModel.resetState() },
+                onUseSystemInstaller = if (state.canUseSystemInstaller) {
+                    { viewModel.openWithSystemInstaller() }
+                } else null
             )
         }
     }
@@ -364,7 +367,12 @@ fun SuccessView(appName: String, packageName: String, onOpenApp: () -> Unit, onD
 }
 
 @Composable
-fun ErrorView(message: String, details: String?, onRetry: () -> Unit) {
+fun ErrorView(
+    message: String,
+    details: String?,
+    onRetry: () -> Unit,
+    onUseSystemInstaller: (() -> Unit)? = null
+) {
     Column(modifier = Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
         Icon(Icons.Default.ErrorOutline, contentDescription = null, tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(72.dp))
         Spacer(modifier = Modifier.height(20.dp))
@@ -381,6 +389,12 @@ fun ErrorView(message: String, details: String?, onRetry: () -> Unit) {
             OutlinedButton(onClick = { openDeveloperOptions(ctx)
             }, shape = RoundedCornerShape(14.dp)) {
                 Text("Mở Tùy chọn nhà phát triển")
+            }
+        }
+        if (onUseSystemInstaller != null) {
+            Spacer(modifier = Modifier.height(16.dp))
+            OutlinedButton(onClick = onUseSystemInstaller, shape = RoundedCornerShape(14.dp)) {
+                Text("Mở bằng trình cài đặt của máy")
             }
         }
         Spacer(modifier = Modifier.height(32.dp))
